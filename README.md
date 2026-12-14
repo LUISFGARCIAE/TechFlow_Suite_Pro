@@ -1,4 +1,4 @@
-# 🚀 TECH FLOW SUITE PRO (v7.6.0 Native Go Edition)
+﻿# 🚀 TECH FLOW SUITE PRO (v7.6.0 Native Go Edition)
 
 > Suite definitiva de herramientas IT para optimización de sistemas, respaldos de alto rendimiento, soporte técnico avanzado y automatización en Windows compilada como un binario nativo independiente en Go.
 
@@ -54,9 +54,7 @@ TechFlow_Suite_Pro/
 │   ├── backup/                    # Motor multihilo Robocopy y creación de Puntos de Restauración (VSS)
 │   ├── maintenance/               # Limpieza WinSxS ResetBase, temporales, DiskPart, WinUtil, usuarios y Auto-Flow
 │   ├── hardware/                  # Monitoreo térmico, batería, clave BIOS, generador de contraseñas y claves Wi-Fi
-│   ├── devtools/                  # Integración en caliente de herramientas Microsoft Sysinternals
 │   └── media/                     # Centro multimedia yt-dlp con modo DJ, actualización -U y modo nocturno
-├── DevTools/                      # Centro de control privado del autor (DevHub, escáneres y versionado)
 ├── go.mod                         # Módulo de Go
 └── README.md                      # Documentación oficial
 ```

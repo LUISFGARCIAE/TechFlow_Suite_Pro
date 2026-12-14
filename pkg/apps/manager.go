@@ -636,11 +636,12 @@ func InvokeWingetMenu() {
 		fmt.Println(" \033[36m 📥 [G] WINGET: INSTALAR POR ID EXACTO      🍫 [H] CHOCO: INSTALAR CHOCOLATEY\033[0m")
 		fmt.Println(" \033[36m 🔧 [C] WINGET: REPARAR CLIENTE\033[0m")
                 fmt.Println(" \033[36m 📄 [L] WINGET: EXPORTAR LISTA INSTALADA (.TXT)\033[0m")
+		fmt.Println(" \033[36m 📥 [I] WINGET: IMPORTAR LISTA (.TXT)\033[0m")
 		fmt.Println("\n \033[90m⌨️ CONTROL\033[0m")
 		fmt.Println(" \033[31m-------------------\033[0m")
 		fmt.Println(" \033[31m[X] VOLVER\033[0m")
 
-		opt := core.ReadMenuOption("\n > SELECCIONE:", []string{"A", "B", "C", "L", "S", "D", "E", "F", "G", "H", "X"}, "")
+		opt := core.ReadMenuOption("\n > SELECCIONE:", []string{"A", "B", "C", "L", "I", "S", "D", "E", "F", "G", "H", "X"}, "")
 		if opt == "X" {
 			break
 		}
@@ -716,3 +717,4 @@ func InvokeWingetMenu() {
 		}
 	}
 }
+

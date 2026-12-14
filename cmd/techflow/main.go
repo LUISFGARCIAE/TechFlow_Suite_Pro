@@ -94,13 +94,14 @@ fmt.Println("  \033[36m[I] CHECKDISK EN LÍNEA (C:)    \033[0m - Auditar errores
 fmt.Println("  \033[36m[J] RESET PILA DE RED Y DNS    \033[0m - Restablecer Winsock, TCP/IP y FlushDNS")
 fmt.Println("  \033[36m[T] TEMPERATURAS Y SENSORES    \033[0m - Lectura térmica de CPU y placa")
 fmt.Println("  \033[36m[Z] MODO DIOS (GOD MODE)       \033[0m - Panel maestro con +200 ajustes de Windows")
+		fmt.Println("  \033[36m[R] EXPORTAR REPORTE TÉCNICO   \033[0m - Guardar diagnóstico de hardware y red (.txt)")
 fmt.Println("")
 fmt.Println("  \033[90m⌨️  CONTROL\033[0m")
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
 fmt.Println("  \033[31m[X] VOLVER                     \033[0m - Regresar al Menú Principal")
 fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
-opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "T", "Z", "X"}, "")
+opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "T", "Z", "R", "X"}, "")
 if opt == "" {
 continue
 }

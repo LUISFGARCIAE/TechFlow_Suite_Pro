@@ -1,6 +1,9 @@
 ﻿package core
 
 import (
+	"strings"
+	"encoding/hex"
+	"crypto/sha256"
 "fmt"
 "io"
 "net/http"
@@ -79,3 +82,15 @@ if _, err := os.Stat(oldFile); err == nil {
 _ = os.Remove(oldFile)
 }
 }
+
+// VerifyFileSHA256 valida que el hash SHA256 del archivo descargado coincida con el esperado
+func VerifyFileSHA256(filePath, expectedHash string) (bool, error) {
+data, err := os.ReadFile(filePath)
+if err != nil {
+return false, err
+}
+sum := sha256.Sum256(data)
+actual := strings.ToUpper(hex.EncodeToString(sum[:]))
+return actual == strings.ToUpper(strings.TrimSpace(expectedHash)), nil
+}
+
