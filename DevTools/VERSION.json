@@ -1,9 +1,0 @@
-﻿{
-    "version":  "7.6.0",
-    "project":  "TechFlow Suite Pro",
-    "edition":  "Native Go Edition",
-    "architecture":  "Go 1.22+ / Windows x64",
-    "author":  "Luis Fernando García Enciso",
-    "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Auto-Updater (pkg/core/updater.go): validación estricta de HTTP 200 OK antes de sobrescribir el binario actual en ApplySelfUpdate(). Generador de Contraseñas (pkg/hardware/passwords.go): corrección de sintaxis en la opción [8] Claves Wi-Fi Guardadas (consulta y exportación a .txt en el Escritorio)."
-}

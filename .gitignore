@@ -17,3 +17,5 @@ downloads/
 *.bak
 tf_diskpart.txt
 demo_tour.ps1
+
+DevTools/
