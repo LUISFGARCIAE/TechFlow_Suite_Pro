@@ -635,18 +635,22 @@ func InvokeWingetMenu() {
 		fmt.Println(" \033[36m 🔍 [S] WINGET: BUSCAR PAQUETE              🔍 [F] CHOCO: BUSCAR PAQUETE\033[0m")
 		fmt.Println(" \033[36m 📥 [G] WINGET: INSTALAR POR ID EXACTO      🍫 [H] CHOCO: INSTALAR CHOCOLATEY\033[0m")
 		fmt.Println(" \033[36m 🔧 [C] WINGET: REPARAR CLIENTE\033[0m")
+                fmt.Println(" \033[36m 📄 [L] WINGET: EXPORTAR LISTA INSTALADA (.TXT)\033[0m")
 		fmt.Println("\n \033[90m⌨️ CONTROL\033[0m")
 		fmt.Println(" \033[31m-------------------\033[0m")
 		fmt.Println(" \033[31m[X] VOLVER\033[0m")
 
-		opt := core.ReadMenuOption("\n > SELECCIONE:", []string{"A", "B", "C", "S", "D", "E", "F", "G", "H", "X"}, "")
+		opt := core.ReadMenuOption("\n > SELECCIONE:", []string{"A", "B", "C", "L", "S", "D", "E", "F", "G", "H", "X"}, "")
 		if opt == "X" {
 			break
 		}
 
 		switch opt {
 		case "A":
-			cmd := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
+			if core.ReadMenuOption("\n ¿Actualizar TODOS los paquetes con Winget? (S/N):", []string{"S", "N"}, "N") != "S" {
+                                continue
+                        }
+                        cmd := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			_ = cmd.Run()
@@ -666,7 +670,17 @@ func InvokeWingetMenu() {
 				_ = cmd.Run()
 			}
 			core.PauseEnter("")
-		case "G":
+		                case "L":
+                        fmt.Println("\n \033[36m[*] Exportando lista de programas instalados (winget list)...\033[0m")
+                        psExport := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+                                "$desk = [Environment]::GetFolderPath('Desktop'); " +
+                                "$file = Join-Path $desk ('Programas_Instalados_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
+                                "winget list --accept-source-agreements | Out-File -FilePath $file -Encoding UTF8; " +
+                                "Write-Output (' [✔] Lista exportada en: ' + $file)"
+                        out, _ := core.RunPowerShellCmd(psExport)
+                        fmt.Println(out)
+                        core.PauseEnter("")
+                case "G":
 			pkgID := core.ReadMenuOption("\n Ingrese ID exacto del paquete:", nil, "")
 			if pkgID != "" {
 				InvokeSmartInstall(pkgID, pkgID, "")

@@ -1,9 +1,9 @@
 ﻿{
-    "version":  "7.3.0",
+    "version":  "7.4.0",
     "project":  "TechFlow Suite Pro",
     "edition":  "Native Go Edition",
     "architecture":  "Go 1.22+ / Windows x64",
     "author":  "Luis Fernando García Enciso",
     "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Mejoras en [E] Optimizar Temp (vista previa sin borrar, limpieza selectiva de Windows/Update/Papelera/Navegadores con conteo real de MB/GB liberados), [P] Windows Defender Total (estado en tiempo real, firmas, escaneo rápido/completo y amenazas) y [Q] Auto-Flow Express (flujo medible con auto ReTrim/Defrag, chequeo de C:/red y reporte .txt)."
+    "changelog":  "Mejoras en Gestión de Paquetes (Winget): se agregó confirmación previa (S/N) antes de ejecutar [A] Actualizar Todo y la nueva opción [L] Exportar lista de programas instalados (.txt en el Escritorio). Actualización de encabezado de versión en el reporte técnico de hardware (diagnostics.go)."
 }

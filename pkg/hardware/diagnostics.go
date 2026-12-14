@@ -46,7 +46,7 @@ fmt.Println("\033[36m═══════════════════�
 
 var report strings.Builder
 report.WriteString("=================================================================\r\n")
-report.WriteString("TECHFLOW SUITE PRO v7.0 - REPORTE TECNICO DE HARDWARE Y UPGRADE\r\n")
+report.WriteString("TECHFLOW SUITE PRO - REPORTE TECNICO DE HARDWARE Y UPGRADE\r\n")
 report.WriteString(fmt.Sprintf("FECHA: %s\r\n", time.Now().Format("2006-01-02 15:04:05")))
 report.WriteString("=================================================================\r\n\r\n")
 
