@@ -204,161 +204,239 @@ core.PauseEnter("")
 
 // InvokeNetworkRepair corresponde a [M] RED Y REPARACION
 func InvokeNetworkRepair() {
-validKeys := []string{"1", "2", "3", "4", "5", "X"}
+validKeys := []string{"1", "2", "3", "4", "X"}
 
 for {
 core.ShowBanner()
-fmt.Println("\n\033[44;37m 🌐 RED Y REPARACIÓN - CONECTIVIDAD Y DIAGNÓSTICO \033[0m")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Println("  \033[36m[1] RESET INTEGRAL DE RED      \033[0m - Winsock, IP, Release/Renew y FlushDNS")
-fmt.Println("  \033[36m[2] APLICAR DNS CLOUDFLARE     \033[0m - Configurar 1.1.1.1 / 1.0.0.1 en adaptadores")
-fmt.Println("  \033[36m[3] AUDITORÍA IP Y ADAPTADORES \033[0m - Ver IPv4, Puerta de Enlace, MAC y DNS")
-fmt.Println("  \033[36m[4] TEST DE LATENCIA (1.1.1.1) \033[0m - Prueba de ping rápido a Cloudflare e Internet")
-fmt.Println("  \033[36m[5] VER CLAVES WIFI GUARDADAS  \033[0m - Extraer perfiles WiFi y contraseñas")
+fmt.Println("\n  \033[44;37m 🌐  RED Y REPARACIÓN - DIAGNÓSTICO Y DNS \033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m[1] DIAGNÓSTICO ESCALONADO     \033[0m - Adaptador, IP, Gateway, DNS y pruebas de salto")
+fmt.Println("  \033[36m[2] CAMBIO RÁPIDO DE DNS       \033[0m - Cloudflare, Google, AdGuard o DHCP automático")
+fmt.Println("  \033[36m[3] LIBERAR Y RENOVAR IP       \033[0m - Renovar concesión DHCP (release + renew)")
+fmt.Println("  \033[36m[4] EXPORTAR REPORTE DE RED    \033[0m - Guardar ipconfig /all y rutas en .txt")
 fmt.Println("")
-fmt.Println("  \033[90m⌨️  CONTROL\033[0m")
+fmt.Println("  \033[90m💡 Nota: El reset completo de Winsock/TCP-IP/FlushDNS está en [K] -> [J].\033[0m")
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
 fmt.Println("  \033[31m[X] VOLVER                     \033[0m - Regresar al Menú Principal")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
 opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", validKeys, "")
 if opt == "" {
 continue
 }
 if opt == "X" {
-return
+break
 }
 
 switch opt {
 case "1":
-fmt.Println("\n  \033[36m[*] Ejecutando limpieza y reinicio de pila TCP/IP...\033[0m")
-runCLI("ipconfig", "/flushdns")
-runCLI("netsh", "winsock", "reset")
-runCLI("netsh", "int", "ip", "reset")
-runCLI("ipconfig", "/release")
-runCLI("ipconfig", "/renew")
-fmt.Println("\n  \033[32m[✔] Pila de red restaurada.\033[0m")
+fmt.Println("\n  \033[36m[*] Ejecutando diagnóstico de conectividad escalonado...\033[0m")
+psDiag := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$cfg = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1; " +
+"if (-not $cfg) { Write-Output '  [✘] No se detectó ningún adaptador activo con puerta de enlace.'; return }; " +
+"$ip = $cfg.IPv4Address.IPAddress; $gw = $cfg.IPv4DefaultGateway.NextHop; " +
+"$dns = ($cfg.DNSServer.ServerAddresses | Where-Object { $_ -match '\\.' }) -join ', '; " +
+"Write-Output \"  [ADAPTADOR]  $($cfg.InterfaceAlias) ($($cfg.NetAdapter.LinkSpeed))\"; " +
+"Write-Output \"  [IP LOCAL]   $ip\"; " +
+"Write-Output \"  [GATEWAY]    $gw\"; " +
+"Write-Output \"  [DNS]        $dns\"; " +
+"Write-Output ''; " +
+"Write-Output '  [PRUEBAS DE SALTO]'; " +
+"$pGw = Test-Connection -ComputerName $gw -Count 1 -Quiet -ErrorAction SilentlyContinue; " +
+"Write-Output ('    1. Router/Gateway (' + $gw + ') : ' + $(if($pGw){'OK'}else{'FALLA'})); " +
+"$pNet = Test-Connection -ComputerName '1.1.1.1' -Count 1 -Quiet -ErrorAction SilentlyContinue; " +
+"Write-Output ('    2. Internet (1.1.1.1)          : ' + $(if($pNet){'OK'}else{'FALLA'})); " +
+"try { $null = Resolve-DnsName -Name 'google.com' -Type A -ErrorAction Stop; Write-Output '    3. Resolución DNS (google.com) : OK' } " +
+"catch { Write-Output '    3. Resolución DNS (google.com) : FALLA' }"
+out, _ := core.RunPowerShellCmd(psDiag)
+fmt.Println(out)
 core.PauseEnter("")
 case "2":
-fmt.Println("\n  \033[36m[*] Configurando DNS Cloudflare (1.1.1.1 / 1.0.0.1) en interfaces activas...\033[0m")
-_, _ = core.RunPowerShellCmd(`Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Set-DnsClientServerAddress -ServerAddresses ("1.1.1.1","1.0.0.1")`)
-runCLI("ipconfig", "/flushdns")
-fmt.Println("  \033[32m[✔] DNS 1.1.1.1 asignado correctamente.\033[0m")
+fmt.Println("\n  \033[36m[DNS] Seleccione el perfil a aplicar en el adaptador activo:\033[0m")
+fmt.Println("    [1] Cloudflare  (1.1.1.1 / 1.0.0.1)")
+fmt.Println("    [2] Google      (8.8.8.8 / 8.8.4.4)")
+fmt.Println("    [3] AdGuard DNS (94.140.14.14 / 94.140.15.15)")
+fmt.Println("    [4] Automático  (DHCP del router)")
+dnsOpt := core.ReadMenuOption("\n  > Perfil DNS:", []string{"1", "2", "3", "4", "X"}, "X")
+if dnsOpt == "X" {
+continue
+}
+var psDns string
+switch dnsOpt {
+case "1":
+psDns = "$a = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).InterfaceAlias; Set-DnsClientServerAddress -InterfaceAlias $a -ServerAddresses ('1.1.1.1','1.0.0.1'); Write-Output \"  [✔] DNS Cloudflare aplicado en $a\""
+case "2":
+psDns = "$a = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).InterfaceAlias; Set-DnsClientServerAddress -InterfaceAlias $a -ServerAddresses ('8.8.8.8','8.8.4.4'); Write-Output \"  [✔] DNS Google aplicado en $a\""
+case "3":
+psDns = "$a = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).InterfaceAlias; Set-DnsClientServerAddress -InterfaceAlias $a -ServerAddresses ('94.140.14.14','94.140.15.15'); Write-Output \"  [✔] AdGuard DNS aplicado en $a\""
+case "4":
+psDns = "$a = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).InterfaceAlias; Set-DnsClientServerAddress -InterfaceAlias $a -ResetServerAddresses; Write-Output \"  [✔] DNS restaurado a DHCP automático en $a\""
+}
+out, _ := core.RunPowerShellCmd(psDns)
+fmt.Println(out)
 core.PauseEnter("")
 case "3":
-fmt.Println("\n  \033[36m[*] Estado de interfaces activas:\033[0m")
-out, _ := core.RunPowerShellCmd(`Get-NetIPConfiguration | Select-Object InterfaceAlias, IPv4Address, IPv4DefaultGateway, DNSServer | Format-List`)
+fmt.Println("\n  \033[33m[+] Liberando y renovando concesión IP (DHCP)...\033[0m")
+out, _ := core.RunPowerShellCmd("ipconfig /release; ipconfig /renew")
 fmt.Println(out)
 core.PauseEnter("")
 case "4":
-fmt.Println("\n  \033[36m[*] Probando conectividad y latencia hacia 1.1.1.1...\033[0m")
-runCLI("ping", "-n", "4", "1.1.1.1")
-core.PauseEnter("")
-case "5":
-fmt.Println("\n  \033[36m[*] Perfiles Wi-Fi y claves almacenadas en el equipo:\033[0m")
-ps := `
-$profiles = netsh wlan show profiles | Select-String ":\s+(.+)$" | ForEach-Object { $_.Matches.Groups[1].Value.Trim() }
-foreach ($p in $profiles) {
-    $key = (netsh wlan show profile name="$p" key=clear | Select-String "Contenido de la clave|Key Content") -replace '.*:\s*', ''
-    [PSCustomObject]@{ Red_SSID = $p; Clave = if ($key) { $key } else { "(Sin clave / Abierta)" } }
-} | Format-Table -AutoSize
-`
-out, _ := core.RunPowerShellCmd(ps)
+fmt.Println("\n  \033[36m[*] Generando reporte completo de red en el Escritorio...\033[0m")
+psExp := "$desk = [Environment]::GetFolderPath('Desktop'); " +
+"$file = Join-Path $desk ('Reporte_Red_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
+"\"=== ADAPTADORES ===`r`n\" | Out-File $file -Encoding UTF8; " +
+"Get-NetAdapter | Format-Table -AutoSize | Out-String | Add-Content $file -Encoding UTF8; " +
+"\"=== IPCONFIG /ALL ===`r`n\" | Add-Content $file -Encoding UTF8; " +
+"ipconfig /all | Out-String | Add-Content $file -Encoding UTF8; " +
+"\"=== TABLA DE RUTAS ===`r`n\" | Add-Content $file -Encoding UTF8; " +
+"route print | Out-String | Add-Content $file -Encoding UTF8; " +
+"Write-Output ('  [✔] Reporte guardado en: ' + $file)"
+out, _ := core.RunPowerShellCmd(psExp)
 fmt.Println(out)
 core.PauseEnter("")
 }
 }
 }
-
-// InvokeDiskMaintenance corresponde a [N] MANTENIM DISCO
 func InvokeDiskMaintenance() {
 validKeys := []string{"1", "2", "3", "4", "X"}
 
 for {
 core.ShowBanner()
-fmt.Println("\n\033[44;37m 💾 MANTENIMIENTO Y SALUD DE DISCOS (SSD / HDD) \033[0m")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Println("  \033[36m[1] SALUD S.M.A.R.T. Y DESGASTE\033[0m - Auditar temperatura, errores y estado físico")
-fmt.Println("  \033[36m[2] OPTIMIZAR SSD (RETRIM)     \033[0m - Ejecutar TRIM en unidades de estado sólido")
-fmt.Println("  \033[36m[3] AUDITORÍA DE PARTICIONES   \033[0m - Ver volúmenes, formato, tamaño y espacio libre")
-fmt.Println("  \033[36m[4] ADMINISTRACIÓN DE DISCOS   \033[0m - Abrir consola gráfica (diskmgmt.msc)")
+fmt.Println("\n  \033[44;37m 💾  MANTENIMIENTO DE DISCO - ESPACIO Y OPTIMIZACIÓN \033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m[1] RESUMEN DE ESPACIO (C:/+)  \033[0m - Libre vs usado con alerta si C: < 10%")
+fmt.Println("  \033[36m[2] OPTIMIZAR (AUTO SSD / HDD) \033[0m - Aplica ReTrim en SSD y Defrag en HDD")
+fmt.Println("  \033[36m[3] LIMPIEZA COMPON. (WinSxS)  \033[0m - DISM StartComponentCleanup (seguro)")
+fmt.Println("  \033[36m[4] TOP CARPETAS PESADAS       \033[0m - Ver qué consume más en tu perfil de usuario")
 fmt.Println("")
-fmt.Println("  \033[90m⌨️  CONTROL\033[0m")
+fmt.Println("  \033[90m💡 Nota: Telemetría S.M.A.R.T. está en [K] -> [A] y CHKDSK en [K] -> [I].\033[0m")
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
 fmt.Println("  \033[31m[X] VOLVER                     \033[0m - Regresar al Menú Principal")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
 opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", validKeys, "")
 if opt == "" {
 continue
 }
 if opt == "X" {
-return
+break
 }
 
 switch opt {
 case "1":
-fmt.Println("\n  \033[36m[*] Consultando telemetría física de almacenamiento...\033[0m")
-out, _ := core.RunPowerShellCmd(`Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, HealthStatus, OperationalStatus, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
+fmt.Println("\n  \033[36m[*] Analizando espacio en volúmenes fijos...\033[0m")
+psSpace := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$vols = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -ErrorAction SilentlyContinue; " +
+"foreach ($v in $vols) { " +
+"$total = [math]::Round($v.Size / 1GB, 1); " +
+"$free  = [math]::Round($v.FreeSpace / 1GB, 1); " +
+"$used  = [math]::Round(($v.Size - $v.FreeSpace) / 1GB, 1); " +
+"$pct   = if ($total -gt 0) { [math]::Round(($free / $total) * 100, 1) } else { 0 }; " +
+"$flag  = if ($pct -lt 10) { ' [!] ESPACIO CRÍTICO' } else { '' }; " +
+"Write-Output \"  [$($v.DeviceID)] Total: $total GB | Usado: $used GB | Libre: $free GB ($pct%)$flag\" }"
+out, _ := core.RunPowerShellCmd(psSpace)
 fmt.Println(out)
 core.PauseEnter("")
 case "2":
-fmt.Println("\n  \033[36m[*] Ejecutando ReTrim / Optimización en unidad C:...\033[0m")
-out, _ := core.RunPowerShellCmd(`Optimize-Volume -DriveLetter C -ReTrim -Verbose`)
+fmt.Println("\n  \033[36m[*] Detectando tipo de disco (SSD vs HDD) y optimizando...\033[0m")
+psOpt := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$disks = Get-PhysicalDisk -ErrorAction SilentlyContinue; " +
+"$vols = Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' }; " +
+"foreach ($v in $vols) { " +
+"$part = Get-Partition -DriveLetter $v.DriveLetter -ErrorAction SilentlyContinue | Select-Object -First 1; " +
+"$pd = if ($part) { $disks | Where-Object { $_.DeviceId -eq $part.DiskNumber } | Select-Object -First 1 } else { $null }; " +
+"$mType = if ($pd) { $pd.MediaType } else { 'Unknown' }; " +
+"if ($mType -eq 'SSD') { " +
+"Write-Output \"  [SSD] $($v.DriveLetter): -> Ejecutando ReTrim...\"; " +
+"Optimize-Volume -DriveLetter $v.DriveLetter -ReTrim -ErrorAction SilentlyContinue | Out-Null; " +
+"Write-Output \"        [✔] ReTrim completado en $($v.DriveLetter):\" " +
+"} elseif ($mType -eq 'HDD') { " +
+"Write-Output \"  [HDD] $($v.DriveLetter): -> Ejecutando Defrag...\"; " +
+"Optimize-Volume -DriveLetter $v.DriveLetter -Defrag -ErrorAction SilentlyContinue | Out-Null; " +
+"Write-Output \"        [✔] Defrag completado en $($v.DriveLetter):\" " +
+"} else { " +
+"Write-Output \"  [INFO] $($v.DriveLetter): (Tipo: $mType) -> Ejecutando Optimize estándar...\"; " +
+"Optimize-Volume -DriveLetter $v.DriveLetter -ErrorAction SilentlyContinue | Out-Null } }"
+out, _ := core.RunPowerShellCmd(psOpt)
 fmt.Println(out)
-fmt.Println("  \033[32m[✔] Optimización de unidad completada.\033[0m")
 core.PauseEnter("")
 case "3":
-fmt.Println("\n  \033[36m[*] Volúmenes y particiones montadas:\033[0m")
-out, _ := core.RunPowerShellCmd(`Get-Volume | Where-Object { $_.DriveLetter } | Select-Object DriveLetter, FileSystemLabel, FileSystem, DriveType, @{N='LibreGB';E={[math]::Round($_.SizeRemaining/1GB,1)}}, @{N='TotalGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
+confirm := core.ReadMenuOption("\n  ¿Ejecutar DISM StartComponentCleanup para limpiar WinSxS? (S/N):", []string{"S", "N"}, "N")
+if confirm == "S" {
+fmt.Println("\n  \033[33m[+] Limpiando componentes obsoletos de Windows (puede tardar varios minutos)...\033[0m")
+out, _ := core.RunPowerShellCmd("dism /online /cleanup-image /startcomponentcleanup")
 fmt.Println(out)
+}
 core.PauseEnter("")
 case "4":
-_ = exec.Command("diskmgmt.msc").Start()
+fmt.Println("\n  \033[36m[*] Calculando tamaño de carpetas principales del perfil...\033[0m")
+psTop := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$p = $env:USERPROFILE; " +
+"$targets = @('Desktop','Documents','Downloads','Pictures','Videos','Music','AppData\\Local\\Temp'); " +
+"$res = foreach ($t in $targets) { " +
+"$full = Join-Path $p $t; " +
+"if (Test-Path $full) { " +
+"$bytes = (Get-ChildItem -Path $full -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum; " +
+"[PSCustomObject]@{ Carpeta = $t; MB = [math]::Round(($bytes / 1MB), 1); GB = [math]::Round(($bytes / 1GB), 2) } } }; " +
+"$res | Sort-Object MB -Descending | Format-Table -AutoSize"
+out, _ := core.RunPowerShellCmd(psTop)
+fmt.Println(out)
+core.PauseEnter("")
 }
 }
 }
-
-// ShowLiveMonitor corresponde a [O] MONITOR EN VIVO (PRO)
 func ShowLiveMonitor() {
-validKeys := []string{"R", "T", "X"}
+validKeys := []string{"R", "T", "M", "X"}
 
 for {
 core.ShowBanner()
-fmt.Println("\n\033[44;37m 📊 MONITOR EN VIVO (PRO) - TELEMETRÍA Y PROCESOS TOP \033[0m")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("\n  \033[44;37m 📊  MONITOR EN VIVO (PRO) - RECURSOS Y TOP PROCESOS \033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
-ps := `
-$cpu = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
-$os = Get-CimInstance Win32_OperatingSystem
-$ramTotal = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
-$ramFree = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
-$ramUsed = [math]::Round($ramTotal - $ramFree, 2)
-$uptime = (Get-Date) - $os.LastBootUpTime
+psMon := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue; " +
+"$cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1; " +
+"$up = (Get-Date) - $os.LastBootUpTime; " +
+"$upStr = \"{0}d {1}h {2}m\" -f $up.Days, $up.Hours, $up.Minutes; " +
+"$totRam = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1); " +
+"$freeRam = [math]::Round($os.FreePhysicalMemory / 1MB, 1); " +
+"$usedRam = [math]::Round($totRam - $freeRam, 1); " +
+"$pctRam = if ($totRam -gt 0) { [math]::Round(($usedRam / $totRam) * 100, 1) } else { 0 }; " +
+"$cpuLoad = if ($cpu -and $null -ne $cpu.LoadPercentage) { \"$($cpu.LoadPercentage)%\" } else { 'N/A' }; " +
+"$procCount = (Get-Process -ErrorAction SilentlyContinue).Count; " +
+"Write-Output \"  [UPTIME]    $upStr   |   [PROCESOS ACTIVOS]  $procCount\"; " +
+"Write-Output \"  [CPU USO]   $cpuLoad       |   [RAM USADA]         $usedRam / $totRam GB ($pctRam%)\"; " +
+"Write-Output ''; " +
+"Write-Output '  [TOP 5 PROCESOS POR MEMORIA RAM]'; " +
+"Get-Process -ErrorAction SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First 5 | " +
+"Select-Object @{N='Proceso';E={$_.ProcessName}}, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}, @{N='PID';E={$_.Id}} | Format-Table -AutoSize; " +
+"Write-Output '  [TOP 5 PROCESOS POR TIEMPO CPU]'; " +
+"Get-Process -ErrorAction SilentlyContinue | Where-Object { $null -ne $_.CPU } | Sort-Object CPU -Descending | Select-Object -First 5 | " +
+"Select-Object @{N='Proceso';E={$_.ProcessName}}, @{N='CPU_Seg';E={[math]::Round($_.CPU,1)}}, @{N='PID';E={$_.Id}} | Format-Table -AutoSize"
 
-Write-Host ("  CPU CARGA ACTUAL : {0}%" -f $cpu) -ForegroundColor Cyan
-Write-Host ("  MEMORIA RAM      : {0} GB / {1} GB en uso" -f $ramUsed, $ramTotal) -ForegroundColor Green
-Write-Host ("  TIEMPO ACTIVO    : {0}d {1}h {2}m" -f $uptime.Days, $uptime.Hours, $uptime.Minutes) -ForegroundColor Yellow
-Write-Host ""; Write-Host "  TOP 8 PROCESOS POR CONSUMO DE MEMORIA RAM:" -ForegroundColor White
-Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 8 Name, Id, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}, @{N='CPU_s';E={[math]::Round($_.CPU,1)}} | Format-Table -AutoSize
-`
-out, _ := core.RunPowerShellCmd(ps)
+out, _ := core.RunPowerShellCmd(psMon)
 fmt.Println(out)
+
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
-fmt.Println("  \033[36m[R] ACTUALIZAR LECTURA   \033[0m | \033[36m[T] ABRIR TASK MANAGER   \033[0m | \033[31m[X] VOLVER\033[0m")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m[R] REFRESCAR\033[0m   \033[36m[T] TASK MANAGER\033[0m   \033[36m[M] MONITOR RECURSOS\033[0m   \033[31m[X] VOLVER\033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
 opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", validKeys, "R")
+if opt == "" || opt == "R" {
+continue
+}
 if opt == "X" {
-return
-}
-if opt == "T" {
-_ = exec.Command("taskmgr.exe").Start()
-}
-}
+break
 }
 
-// InvokeRemoteDesktop corresponde a [T] ESCRITORIO REMOTO (PORTABLE)
+switch opt {
+case "T":
+_, _ = core.RunPowerShellCmd("Start-Process taskmgr")
+case "M":
+_, _ = core.RunPowerShellCmd("Start-Process resmon")
+}
+}
+}
 func InvokeRemoteDesktop() {
 validKeys := []string{"1", "2", "3", "4", "X"}
 toolsDir := filepath.Join("C:\\TechFlow_Go", "tools_portable")

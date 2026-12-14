@@ -101,7 +101,7 @@ fmt.Println("║ ║      ██║   ██╔══╝  ██║     ██�
 fmt.Println("║ ║      ██║   ███████╗╚██████╗██║  ██║    ██║     ███████╗╚██████╔╝╚███╔███╔╝  ║ ║")
 fmt.Println("║ ║      ╚═╝   ╚══════╝ ╚═════╝╚═╝  ╚═╝    ╚═╝     ╚══════╝ ╚═════╝  ╚══╝╚══╝   ║ ║")
 fmt.Println("║ ║                                                                             ║ ║")
-fmt.Println("║ ║                              GO EDITION v7.1                                ║ ║")
+fmt.Println("║ ║                              GO EDITION v7.2                                ║ ║")
 fmt.Println("║ ║                SOLUCIONES IT - LUIS FERNANDO GARCIA ENCISO                  ║ ║")
 fmt.Println("║ ║                                                                             ║ ║")
 fmt.Println("║ ╚═════════════════════════════════════════════════════════════════════════════╝ ║")
@@ -117,4 +117,5 @@ cmd := exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-
 out, err := cmd.CombinedOutput()
 return string(out), err
 }
+
 

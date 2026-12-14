@@ -1,9 +1,9 @@
 ﻿{
-    "version":  "7.1.1",
+    "version":  "7.2.0",
     "project":  "TechFlow Suite Pro",
     "edition":  "Native Go Edition",
     "architecture":  "Go 1.22+ / Windows x64",
     "author":  "Luis Fernando García Enciso",
     "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Mejoras en Soporte Técnico Pro [K]: telemetría S.M.A.R.T. y desgaste en [A] Discos, estado y canal de licencia en [C] Clave BIOS, desgaste real y batteryreport en [F] Batería, diagnóstico rápido y exportación .txt en [H] Eventos Críticos, y control de frecuencia CPU en [T] Temperaturas."
+    "changelog":  "Mejoras en [M] Red y Reparación (diagnóstico escalonado, cambio rápido de DNS, release/renew IP y reporte .txt), [N] Mantenimiento de Disco (resumen con alerta C: \u003c 10%, auto ReTrim/Defrag SSD vs HDD, limpieza WinSxS y top carpetas pesadas) y [O] Monitor en Vivo (uptime, CPU/RAM y Top 5 procesos). Se eliminaron duplicidades con Soporte Técnico Pro [K]."
 }
