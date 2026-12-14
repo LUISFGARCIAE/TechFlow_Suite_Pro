@@ -1,9 +1,9 @@
 ﻿{
-    "version":  "7.4.0",
+    "version":  "7.5.0",
     "project":  "TechFlow Suite Pro",
     "edition":  "Native Go Edition",
     "architecture":  "Go 1.22+ / Windows x64",
     "author":  "Luis Fernando García Enciso",
     "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Mejoras en Gestión de Paquetes (Winget): se agregó confirmación previa (S/N) antes de ejecutar [A] Actualizar Todo y la nueva opción [L] Exportar lista de programas instalados (.txt en el Escritorio). Actualización de encabezado de versión en el reporte técnico de hardware (diagnostics.go)."
+    "changelog":  "Backup Total: nueva opción [E] Crear Punto de Restauración en C: (habilita System Restore, omite límite de 24h y crea snapshot TechFlow_). Gestión de Usuarios: se agregó [5] Deshabilitar Administrador integrado (post-soporte). WinUtil Titus: corrección de lanzamiento en ventana independiente de PowerShell."
 }

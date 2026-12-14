@@ -143,18 +143,37 @@ fmt.Println("  \033[36m[A] PERFIL ACTUAL COMPLETO     \033[0m - Respaldar todas 
 fmt.Println("  \033[36m[B] TODOS LOS PERFILES         \033[0m - Respaldar todos los usuarios locales del equipo")
 fmt.Println("  \033[36m[C] EXPORTAR INVENTARIO        \033[0m - Lista de programas instalados y drivers OEM")
 fmt.Println("  \033[36m[D] BACKUP EXPRESS (TRABAJO)   \033[0m - Solo Escritorio, Documentos y Favoritos")
+fmt.Println("  \033[36m[E] PUNTO DE RESTAURACIÓN      \033[0m - Crear snapshot del sistema en C: (VSS)")
 fmt.Println("")
 fmt.Println("  \033[90m⌨️  CONTROL\033[0m")
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
 fmt.Println("  \033[31m[X] VOLVER                     \033[0m - Regresar al Menú Principal")
 fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
-opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", []string{"A", "B", "C", "D", "X"}, "")
+opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", []string{"A", "B", "C", "D", "E", "X"}, "")
 if opt == "" {
 continue
 }
 if opt == "X" {
 break
+}
+
+if opt == "E" {
+fmt.Println("\n  \033[33m[+] Preparando y creando punto de restauración en C:...\033[0m")
+psRestore := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"Enable-ComputerRestore -Drive 'C:\\' -ErrorAction SilentlyContinue; " +
+"Set-ItemProperty -Path 'HKLM:\\Software\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name 'SystemRestorePointCreationFrequency' -Value 0 -Type DWord -ErrorAction SilentlyContinue; " +
+"$desc = 'TechFlow_' + (Get-Date -Format 'yyyyMMdd_HHmm'); " +
+"Checkpoint-Computer -Description $desc -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop; " +
+"Write-Output ('  [✔] Punto de restauración creado: ' + $desc)"
+out, err := core.RunPowerShellCmd(psRestore)
+if err != nil {
+fmt.Printf("\n  \033[31m[!] Error al crear punto de restauración: %v\033[0m\n", err)
+} else {
+fmt.Println(out)
+}
+core.PauseEnter("")
+continue
 }
 
 baseDir := selectDrive("SELECCIONAR DESTINO DE BACKUP")
