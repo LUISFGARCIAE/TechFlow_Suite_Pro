@@ -1,9 +1,9 @@
 ﻿{
-    "version":  "7.5.0",
+    "version":  "7.6.0",
     "project":  "TechFlow Suite Pro",
     "edition":  "Native Go Edition",
     "architecture":  "Go 1.22+ / Windows x64",
     "author":  "Luis Fernando García Enciso",
     "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Backup Total: nueva opción [E] Crear Punto de Restauración en C: (habilita System Restore, omite límite de 24h y crea snapshot TechFlow_). Gestión de Usuarios: se agregó [5] Deshabilitar Administrador integrado (post-soporte). WinUtil Titus: corrección de lanzamiento en ventana independiente de PowerShell."
+    "changelog":  "Auto-Updater (pkg/core/updater.go): validación estricta de HTTP 200 OK antes de sobrescribir el binario actual en ApplySelfUpdate(). Generador de Contraseñas (pkg/hardware/passwords.go): corrección de sintaxis en la opción [8] Claves Wi-Fi Guardadas (consulta y exportación a .txt en el Escritorio)."
 }

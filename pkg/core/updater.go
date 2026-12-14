@@ -30,6 +30,10 @@ return fmt.Errorf("error al descargar actualización: %w", err)
 }
 defer resp.Body.Close()
 
+if resp.StatusCode != http.StatusOK {
+return fmt.Errorf("el servidor respondió con estado %d (%s)", resp.StatusCode, resp.Status)
+}
+
 out, err := os.Create(newExePath)
 if err != nil {
 return fmt.Errorf("no se pudo crear archivo temporal: %w", err)

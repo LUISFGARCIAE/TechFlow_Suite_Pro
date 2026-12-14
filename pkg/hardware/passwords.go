@@ -49,7 +49,7 @@ _ = cmd.Run()
 }
 
 func InvokePasswordGenerator() {
-validKeys := []string{"1", "2", "3", "4", "5", "6", "7", "R", "X"}
+validKeys := []string{"1", "2", "3", "4", "5", "6", "7", "8", "R", "X"}
 var pwds [4]string
 for i := 0; i < 4; i++ {
 pwds[i], _ = GenerateSecurePassword(16)
@@ -71,6 +71,7 @@ fmt.Println("  \033[90m---------------------------------------------------------
 fmt.Println("  \033[36m[5] CLAVE ROBUSTA (24 CHARS)  \033[0m - Generar y copiar clave de 24 caracteres")
 fmt.Println("  \033[36m[6] LLAVE MAESTRA (32 CHARS)  \033[0m - Generar y copiar clave máxima de 32 caracteres")
 fmt.Println("  \033[36m[7] PIN NUMÉRICO (6 DÍGITOS)  \033[0m - Generar y copiar PIN seguro para Windows/BIOS")
+	fmt.Println("  \033[36m[8] CLAVES WI-FI GUARDADAS    \033[0m - Ver y exportar contraseñas de redes Wi-Fi")
 fmt.Println("")
 fmt.Println("  \033[90m⌨️  CONTROL\033[0m")
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
@@ -108,6 +109,36 @@ case "7":
 pin := generateNumericPIN(6)
 copyToClipboard(pin)
 statusMsg = fmt.Sprintf("[✔] PIN numérico de 6 dígitos copiado al portapapeles: %s", pin)
+case "8":
+fmt.Println("\n  \033[36m[*] Consultando perfiles Wi-Fi guardados en el equipo...\033[0m")
+psWifi := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$profiles = netsh wlan show profiles | Select-String ':(.*)' | ForEach-Object { ($_.Matches.Groups[1].Value).Trim() } | Where-Object { $_ -ne '' }; " +
+"$results = foreach ($name in $profiles) { " +
+"$info = netsh wlan show profile name=\"$name\" key=clear; " +
+"$keyLine = $info | Select-String 'Contenido de la clave|Key Content' | Select-Object -First 1; " +
+"$pwd = if ($keyLine) { ($keyLine -split ':', 2)[1].Trim() } else { '(Sin clave / Abierta / No disponible)' }; " +
+"[PSCustomObject]@{ Red_WiFi = $name; Clave = $pwd } " +
+"}; " +
+"if ($results) { $results | Format-Table -AutoSize } else { Write-Output '  [!] No se encontraron perfiles Wi-Fi guardados.' }"
+out, _ := core.RunPowerShellCmd(psWifi)
+fmt.Println(out)
+if core.ReadMenuOption("  ¿Exportar esta lista a un .txt en el Escritorio? (S/N):", []string{"S", "N"}, "N") == "S" {
+psSave := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$desk = [Environment]::GetFolderPath('Desktop'); " +
+"$file = Join-Path $desk ('Claves_WiFi_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
+"$profiles = netsh wlan show profiles | Select-String ':(.*)' | ForEach-Object { ($_.Matches.Groups[1].Value).Trim() } | Where-Object { $_ -ne '' }; " +
+"$lines = foreach ($name in $profiles) { " +
+"$info = netsh wlan show profile name=\"$name\" key=clear; " +
+"$keyLine = $info | Select-String 'Contenido de la clave|Key Content' | Select-Object -First 1; " +
+"$pwd = if ($keyLine) { ($keyLine -split ':', 2)[1].Trim() } else { '(Sin clave)' }; " +
+"\"$name : $pwd\" " +
+"}; " +
+"$lines | Out-File -FilePath $file -Encoding UTF8; " +
+"Write-Output ('  [✔] Guardado en: ' + $file)"
+saveOut, _ := core.RunPowerShellCmd(psSave)
+fmt.Println(saveOut)
+}
+core.PauseEnter("")
 case "R":
 for i := 0; i < 4; i++ {
 pwds[i], _ = GenerateSecurePassword(16)
