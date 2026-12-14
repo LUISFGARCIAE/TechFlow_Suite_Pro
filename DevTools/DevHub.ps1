@@ -91,17 +91,7 @@ while ($true) {
     Write-Host "    [C] Compilar TechFlow_Pro.exe     (go build -ldflags=""-s -w"")" -ForegroundColor Cyan
     Write-Host "    [P] Generar Paquete ZIP Portable  (dist/TechFlow_v$currentVer`_Portable.zip)" -ForegroundColor Cyan
     Write-Host "    [G] Sincronizar con Git / GitHub  (git add + commit + push)" -ForegroundColor Cyan
-    $ghCheck = gh release view "v$ver" 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host " [!] El release v$ver no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
-        $sha256 = (Get-FileHash -Path "$zipPath" -Algorithm SHA256).Hash
-        $baseNotes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$ver (Go Edition)." }
-        $notes = "$baseNotes`n`n---`n**Verificación de integridad (SHA256):**`n``$sha256``"
-        Write-Host " [✔] SHA256 calculado: $sha256" -ForegroundColor Green
-        gh release create "v$ver" "$zipPath" --title "TechFlow Suite Pro v$ver (Go Edition)" --notes "$notes"
-    } else {
-        gh release upload "v$ver" "$zipPath" --clobber
-    }
+    Write-Host "    [R] Publicar Release en GitHub    (gh release upload v$currentVer)" -ForegroundColor Cyan
     Write-Host "    [A] PIPELINE MAESTRO TODO-EN-UNO  (Audit + Build + Zip + Push + Release)" -ForegroundColor Green
     Write-Host ""
     Write-Host "  🚀 EJECUCION:" -ForegroundColor Yellow
@@ -215,16 +205,17 @@ while ($true) {
             } else {
                 Push-Location $rootDir
                 if (Get-Command gh -ErrorAction SilentlyContinue) {
-    $ghCheck = gh release view "v$ver" 2>&1
+    $ghCheck = gh release view "v$currentVer" 2>&1
     if ($LASTEXITCODE -ne 0) {
-        Write-Host " [!] El release v$ver no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
-        $sha256 = (Get-FileHash -Path "$zipPath" -Algorithm SHA256).Hash
-        $baseNotes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$ver (Go Edition)." }
+        Write-Host " [!] El release v$currentVer no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
+        $vData = Get-Content "$devDir\VERSION.json" -Raw | ConvertFrom-Json
+        $sha256 = (Get-FileHash -Path "$zipFile" -Algorithm SHA256).Hash
+        $baseNotes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$currentVer (Go Edition)." }
         $notes = "$baseNotes`n`n---`n**Verificación de integridad (SHA256):**`n``$sha256``"
         Write-Host " [✔] SHA256 calculado: $sha256" -ForegroundColor Green
-        gh release create "v$ver" "$zipPath" --title "TechFlow Suite Pro v$ver (Go Edition)" --notes "$notes"
+        gh release create "v$currentVer" "$zipFile" --title "TechFlow Suite Pro v$currentVer (Go Edition)" --notes "$notes"
     } else {
-        gh release upload "v$ver" "$zipPath" --clobber
+        gh release upload "v$currentVer" "$zipFile" --clobber
     }
                     if ($LASTEXITCODE -eq 0) {
                         Write-Host "`n[✔] Release v$currentVer actualizada exitosamente en GitHub." -ForegroundColor Green
@@ -271,16 +262,17 @@ while ($true) {
             Write-Host "`n[4/4] Publicando en GitHub Releases..." -ForegroundColor Cyan
             if (Get-Command gh -ErrorAction SilentlyContinue) {
                 Push-Location $rootDir
-    $ghCheck = gh release view "v$ver" 2>&1
+    $ghCheck = gh release view "v$currentVer" 2>&1
     if ($LASTEXITCODE -ne 0) {
-        Write-Host " [!] El release v$ver no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
-        $sha256 = (Get-FileHash -Path "$zipPath" -Algorithm SHA256).Hash
-        $baseNotes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$ver (Go Edition)." }
+        Write-Host " [!] El release v$currentVer no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
+        $vData = Get-Content "$devDir\VERSION.json" -Raw | ConvertFrom-Json
+        $sha256 = (Get-FileHash -Path "$zip" -Algorithm SHA256).Hash
+        $baseNotes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$currentVer (Go Edition)." }
         $notes = "$baseNotes`n`n---`n**Verificación de integridad (SHA256):**`n``$sha256``"
         Write-Host " [✔] SHA256 calculado: $sha256" -ForegroundColor Green
-        gh release create "v$ver" "$zipPath" --title "TechFlow Suite Pro v$ver (Go Edition)" --notes "$notes"
+        gh release create "v$currentVer" "$zip" --title "TechFlow Suite Pro v$currentVer (Go Edition)" --notes "$notes"
     } else {
-        gh release upload "v$ver" "$zipPath" --clobber
+        gh release upload "v$currentVer" "$zip" --clobber
     }
                 Pop-Location
             }
