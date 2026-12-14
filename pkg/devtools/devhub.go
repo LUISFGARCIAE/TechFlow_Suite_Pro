@@ -66,7 +66,7 @@ fmt.Println("╚═════════════════════�
 fmt.Println("  \033[33m[1]\033[0m 🔨 Recompilar Binario Nativo (go build -ldflags=\"-s -w\")")
 fmt.Println("  \033[33m[2]\033[0m 📦 Empaquetar Release Portable (.ZIP en dist/)")
 fmt.Println("  \033[33m[3]\033[0m 🚀 Git Auto-Commit & Push (Sincronizar cambios a GitHub)")
-fmt.Println("  \033[33m[4]\033[0m 🌐 Subir / Crear Release v7.0.0 en GitHub (gh release)")
+fmt.Println("  \033[33m[4]\033[0m 🌐 Subir / Crear Release v7.1.1 en GitHub (gh release)")
 fmt.Println("  \033[33m[5]\033[0m ⚡ Pipeline Completo (Auditoría + Compilar + ZIP + Push)")
 fmt.Println("  \033[36m[6]\033[0m 🔍 Auditoría de Código, go mod tidy y Snapshot IA")
 fmt.Println("  \033[32m[7]\033[0m 🔐 Sesión GitHub (Estado / Login / Logout)")
@@ -302,7 +302,7 @@ return
 }
 
 ghExe := resolveGhPath()
-tag := "v7.0.0"
+tag := "v7.1.1"
 zipPath := `C:\TechFlow_Go\dist\TechFlow_Suite_Pro_v7.0_Portable.zip`
 
 if _, err := os.Stat(zipPath); os.IsNotExist(err) {
@@ -316,7 +316,7 @@ if err := checkCmd.Run(); err != nil {
 fmt.Printf("\033[33m[*] El release %s no existe aún. Creándolo y adjuntando paquete portable...\033[0m\n", tag)
 createCmd := exec.Command(
 ghExe, "release", "create", tag, zipPath,
-"--title", "TechFlow Suite Pro v7.0.0 (Go Edition)",
+"--title", "TechFlow Suite Pro v7.1.1 (Go Edition)",
 "--notes", "Versión nativa compilada en Go: arquitectura modular, auditoría de código en DevHub, DiskPart/Purga segura, diagnóstico S.M.A.R.T. y herramientas portables.",
 )
 createCmd.Stdout = os.Stdout

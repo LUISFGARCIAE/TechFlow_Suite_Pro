@@ -63,5 +63,15 @@ if (Test-Path $systemPath) {
     Write-Host " [✔] Banner ASCII en pkg\core\system.go actualizado a v$newMajorMinor" -ForegroundColor Green
 }
 
+$devhubPath = "$base\pkg\devtools\devhub.go"
+if (Test-Path $devhubPath) {
+    $raw = Get-Content $devhubPath -Raw -Encoding UTF8
+    $raw = $raw -replace 'tag := "v\d+\.\d+\.\d+"', "tag := `"v$newVersionFull`""
+    $raw = $raw -replace 'TechFlow Suite Pro v\d+\.\d+\.\d+ \(Go Edition\)', "TechFlow Suite Pro v$newVersionFull (Go Edition)"
+    $raw = $raw -replace 'Subir / Crear Release v\d+\.\d+\.\d+ en GitHub', "Subir / Crear Release v$newVersionFull en GitHub"
+    Set-Content -Path $devhubPath -Value $raw -Encoding UTF8 -NoNewline
+    Write-Host " [✔] pkg\devtools\devhub.go sincronizado a v$newVersionFull" -ForegroundColor Green
+}
+
 Write-Host "`n✅ Versión v$newVersionFull actualizada correctamente." -ForegroundColor Green
 pause

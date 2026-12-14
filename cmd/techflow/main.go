@@ -1,11 +1,10 @@
 ﻿package main
 
 import (
-	"fmt"
+"fmt"
 "os"
 "os/user"
 "strings"
-"time"
 "techflow/pkg/apps"
 "techflow/pkg/backup"
 "techflow/pkg/core"
@@ -13,6 +12,7 @@ import (
 "techflow/pkg/hardware"
 "techflow/pkg/maintenance"
 "techflow/pkg/media"
+"time"
 )
 
 var menuHorizontal = true
@@ -110,8 +110,24 @@ break
 
 switch opt {
 case "A":
-fmt.Println("\n  \033[36m[*] Consultando salud física de unidades...\033[0m")
-out, _ := core.RunPowerShellCmd(`Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
+fmt.Println("\n  \033[36m[*] Consultando salud física y telemetría S.M.A.R.T. de unidades...\033[0m")
+psDisk := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$disks = Get-PhysicalDisk -ErrorAction SilentlyContinue; " +
+"if (-not $disks) { Write-Output '  [AVISO] No se pudieron listar los discos físicos.'; return }; " +
+"$disks | Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize; " +
+"Write-Output '  [TELEMETRÍA DETALLADA]'; " +
+"foreach ($d in $disks) { " +
+"$rel = $d | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue; " +
+"if ($rel) { " +
+"$temp = if ($null -ne $rel.Temperature -and $rel.Temperature -gt 0) { \"$($rel.Temperature) °C\" } else { 'N/A' }; " +
+"$hrs  = if ($null -ne $rel.PowerOnHours -and $rel.PowerOnHours -gt 0) { \"$($rel.PowerOnHours) hrs\" } else { 'N/A' }; " +
+"$wear = if ($null -ne $rel.Wear) { \"$($rel.Wear)%\" } else { 'N/A' }; " +
+"$rErr = if ($null -ne $rel.ReadErrorsTotal) { $rel.ReadErrorsTotal } else { 'N/A' }; " +
+"$wErr = if ($null -ne $rel.WriteErrorsTotal) { $rel.WriteErrorsTotal } else { 'N/A' }; " +
+"Write-Output \"    • $($d.FriendlyName)\"; " +
+"Write-Output \"      Temp: $temp | Horas: $hrs | Desgaste (Wear): $wear | Errores L/E: $rErr / $wErr\" " +
+"} else { Write-Output \"    • $($d.FriendlyName): Telemetría detallada no expuesta.\" } }"
+out, _ := core.RunPowerShellCmd(psDisk)
 fmt.Println(out)
 core.PauseEnter("")
 case "B":
@@ -119,8 +135,20 @@ fmt.Println("\n  \033[32m[+] Ejecutando reparación integral SFC + DISM...\033[0
 _, _ = core.RunPowerShellCmd("dism /online /cleanup-image /restorehealth; sfc /scannow")
 core.PauseEnter("")
 case "C":
-out, _ := core.RunPowerShellCmd("(Get-WmiObject -Class SoftwareLicensingService).OA3xOriginalProductKey")
-fmt.Printf("\n  \033[32m[+] Clave BIOS OEM encontrada: %s\033[0m\n", out)
+fmt.Println("\n  \033[36m[*] Consultando clave BIOS OEM y estado de activación de Windows...\033[0m")
+psLic := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$oemKey = (Get-CimInstance -ClassName SoftwareLicensingService -ErrorAction SilentlyContinue).OA3xOriginalProductKey; " +
+"if ($oemKey -and $oemKey.Trim() -ne '') { Write-Output \"  [CLAVE BIOS OEM]     $oemKey\" } else { Write-Output '  [CLAVE BIOS OEM]     No encontrada en placa (posible equipo armado o licencia digital).' }; " +
+"$lic = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter \"ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL\" -ErrorAction SilentlyContinue | Select-Object -First 1; " +
+"if ($lic) { " +
+"$statusMap = @{ 0='Sin licencia'; 1='Activado (Genuino)'; 2='Período de gracia inicial'; 3='Gracia fuera de tolerancia'; 4='Gracia no genuino'; 5='Notificación'; 6='Gracia extendida' }; " +
+"$st = if ($statusMap.ContainsKey([int]$lic.LicenseStatus)) { $statusMap[[int]$lic.LicenseStatus] } else { \"Código $($lic.LicenseStatus)\" }; " +
+"Write-Output \"  [EDICIÓN / CANAL]    $($lic.Name)\"; " +
+"Write-Output \"  [ESTADO ACTIVACIÓN]  $st\"; " +
+"Write-Output \"  [PARCIAL INSTALADA]  XXXXX-XXXXX-XXXXX-XXXXX-$($lic.PartialProductKey)\" " +
+"} else { Write-Output '  [ACTIVACIÓN]         No se detectó producto de Windows con clave parcial instalada.' }"
+out, _ := core.RunPowerShellCmd(psLic)
+fmt.Println(out)
 core.PauseEnter("")
 case "D":
 fmt.Println("\n  \033[32m[+] Sincronizando hora con servidor oficial...\033[0m")
@@ -137,8 +165,28 @@ case "G":
 hardware.ShowSystemInfo()
 case "H":
 fmt.Println("\n  \033[36m[*] Últimos 10 eventos críticos o errores graves del sistema:\033[0m")
-out, _ := core.RunPowerShellCmd(`Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2} -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, ProviderName, @{N='Mensaje';E={($_.Message -split "\r?\n")[0]}} | Format-Table -AutoSize`)
+psEvt := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$evts = @(Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2} -MaxEvents 10 -ErrorAction SilentlyContinue); " +
+"if ($evts.Count -eq 0) { Write-Output '  [✔] No se encontraron eventos críticos o errores graves recientes.'; return }; " +
+"$evts | Select-Object TimeCreated, Id, ProviderName, @{N='Mensaje';E={($_.Message -split \"`r?`n\")[0]}} | Format-Table -AutoSize; " +
+"$hasKP41 = $evts | Where-Object { $_.Id -eq 41 -and $_.ProviderName -match 'Kernel-Power' }; " +
+"$hasBSOD = $evts | Where-Object { $_.Id -eq 1001 -or $_.ProviderName -match 'BugCheck' }; " +
+"if ($hasKP41 -or $hasBSOD) { Write-Output '  [DIAGNÓSTICO RÁPIDO]'; " +
+"if ($hasKP41) { Write-Output '    • Se detectó Kernel-Power (ID 41): posible apagón súbito, falla de energía o reinicio forzado.' }; " +
+"if ($hasBSOD) { Write-Output '    • Se detectó BugCheck (BSOD): revisa drivers recientes, RAM o temperatura.' } }"
+out, _ := core.RunPowerShellCmd(psEvt)
 fmt.Println(out)
+saveEvt := core.ReadMenuOption("\n  ¿Exportar estos eventos a un archivo .txt en el Escritorio? (S/N):", []string{"S", "N"}, "N")
+if saveEvt == "S" {
+psExport := "$desk = [Environment]::GetFolderPath('Desktop'); " +
+"$file = Join-Path $desk ('Eventos_Criticos_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
+"Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2} -MaxEvents 20 -ErrorAction SilentlyContinue | " +
+"Select-Object TimeCreated, Id, ProviderName, @{N='Mensaje';E={($_.Message -split \"`r?`n\")[0]}} | " +
+"Out-File -FilePath $file -Encoding UTF8 -Width 200; " +
+"Write-Output ('  [✔] Guardado en: ' + $file)"
+expOut, _ := core.RunPowerShellCmd(psExport)
+fmt.Println(expOut)
+}
 core.PauseEnter("")
 case "I":
 fmt.Println("\n  \033[36m[*] Ejecutando CHKDSK C: /scan (auditoría en línea)...\033[0m")
@@ -172,7 +220,6 @@ validKeys := []string{
 for {
 showMainMenu()
 
-// Requiere confirmación explícita con ENTER
 opt := core.ReadMenuOption("\n > OPCION:", validKeys, "")
 if opt == "" {
 continue
@@ -226,8 +273,7 @@ case "Y":
 hardware.InvokePasswordGenerator()
 case "Z":
 media.InvokeDownloadCenter()
-
-	case "X":
+case "X":
 os.Exit(0)
 }
 }

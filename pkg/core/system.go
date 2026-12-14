@@ -117,3 +117,4 @@ cmd := exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-
 out, err := cmd.CombinedOutput()
 return string(out), err
 }
+

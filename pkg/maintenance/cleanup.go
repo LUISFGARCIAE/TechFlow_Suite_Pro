@@ -15,7 +15,7 @@ for {
 core.ShowBanner()
 fmt.Println("\n\033[44;37m 🧹 OPTIMIZACIÓN Y PURGA PROFUNDA DE TEMPORALES \033[0m")
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Printf("  \033[36m[1] LIMPIEZA RÁPIDA (EXPRESS)  \033[0m - Purgar %%%%TEMP%%%%, Windows\\Temp y Prefetch" + "\n")
+fmt.Printf("  \033[36m[1] LIMPIEZA RÁPIDA (EXPRESS)  \033[0m - Purgar %%TEMP%%, Windows\\Temp y Prefetch" + "\n")
 fmt.Println("  \033[36m[2] CACHÉ WINDOWS UPDATE       \033[0m - Vaciar descargas viejas de SoftwareDistribution")
 fmt.Println("  \033[36m[3] CACHÉ MINIATURAS Y DNS     \033[0m - Limpiar Thumbnails, caché web y FlushDNS")
 fmt.Println("  \033[36m[4] PAPELERA Y VOLCADOS BSOD   \033[0m - Vaciar Papelera, reportes WER y Minidumps")

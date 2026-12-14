@@ -156,11 +156,12 @@ core.PauseEnter("")
 func ShowBatteryHealth() {
 core.ClearScreen()
 core.ShowBanner()
-fmt.Println("\n\033[32m🔋 ESTADO DE LA BATERÍA Y ALIMENTACIÓN ACPI\033[0m")
+fmt.Println("\n\033[32m🔋 ESTADO DE LA BATERÍA, DESGASTE Y ALIMENTACIÓN ACPI\033[0m")
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
 
 var power systemPowerStatus
 r, _, _ := procGetSystemPower.Call(uintptr(unsafe.Pointer(&power)))
+hasBattery := true
 if r != 0 {
 acStatus := "⚡ Desconectado (Modo Batería)"
 if power.ACLineStatus == 1 {
@@ -168,36 +169,110 @@ acStatus = "🔌 Conectado a la Corriente Eléctrica"
 }
 
 if power.BatteryFlag == 128 || power.BatteryLifePercent == 255 {
+hasBattery = false
 fmt.Printf("  \033[36m[ALIMENTACIÓN]\033[0m   %s\n", acStatus)
 fmt.Println("  \033[33m[DETECCIÓN]\033[0m      🖥️ Equipo de escritorio o sin módulo de batería ACPI presente.")
 } else {
 fmt.Printf("  \033[36m[ALIMENTACIÓN]\033[0m   %s\n", acStatus)
-fmt.Printf("  \033[36m[NIVEL CARGA]\033[0m    🔋 \033[32m%d%%\033[0m de capacidad disponible\n", power.BatteryLifePercent)
+fmt.Printf("  \033[36m[NIVEL CARGA]\033[0m    🔋 \033[32m%d%%\033[0m de capacidad actual disponible\n", power.BatteryLifePercent)
+}
+}
+
+if hasBattery {
+fmt.Println("\n \033[33m[+] Consultando capacidad de diseño, desgaste real y ciclos...\033[0m")
+psBat := `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$static = Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -ErrorAction SilentlyContinue | Select-Object -First 1
+$full   = Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -ErrorAction SilentlyContinue | Select-Object -First 1
+$cycle  = Get-CimInstance -Namespace root/wmi -ClassName BatteryCycleCount -ErrorAction SilentlyContinue | Select-Object -First 1
+
+if ($static -and $full -and $static.DesignedCapacity -gt 0) {
+    $design = [double]$static.DesignedCapacity
+    $actual = [double]$full.FullChargedCapacity
+    $health = [math]::Round(($actual / $design) * 100, 1)
+    $wear   = [math]::Round(100 - $health, 1)
+    $estado = if ($health -ge 80) { "Óptima" } elseif ($health -ge 60) { "Desgaste moderado" } else { "Requiere reemplazo" }
+    Write-Output "  [CAPACIDAD DISEÑO]  $design mWh"
+    Write-Output "  [CARGA COMPLETA]    $actual mWh"
+    Write-Output "  [SALUD REAL]        $health% (Desgaste: $wear%)"
+    Write-Output "  [DIAGNÓSTICO]       $estado"
+} else {
+    Write-Output "  [AVISO]             La BIOS no expone datos de desgaste por WMI en este equipo."
+}
+
+if ($cycle -and $cycle.CycleCount -gt 0) {
+    Write-Output "  [CICLOS DE CARGA]   $($cycle.CycleCount) ciclos registrados"
+}
+`
+out, err := core.RunPowerShellCmd(psBat)
+if err == nil && strings.TrimSpace(out) != "" {
+fmt.Println(out)
 }
 }
 
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
+if hasBattery {
+gen := core.ReadMenuOption("\n  ¿Generar reporte oficial HTML (powercfg /batteryreport) en el Escritorio? (S/N):", []string{"S", "N"}, "N")
+if gen == "S" {
+userProfile := os.Getenv("USERPROFILE")
+desktopDir := filepath.Join(userProfile, "Desktop")
+if _, statErr := os.Stat(desktopDir); os.IsNotExist(statErr) {
+desktopDir = userProfile
+}
+outFile := filepath.Join(desktopDir, fmt.Sprintf("BatteryReport_%s.html", time.Now().Format("20060102_150405")))
+_, err := core.RunPowerShellCmd(fmt.Sprintf(`powercfg /batteryreport /output "%s"`, outFile))
+if err != nil {
+fmt.Printf("  \033[31m[✘] No se pudo generar el reporte: %v\033[0m\n", err)
+} else {
+fmt.Printf("  \033[32m[✔] Reporte generado en: %s\033[0m\n", outFile)
+}
+core.PauseEnter("")
+return
+}
+}
 core.PauseEnter("")
 }
 
 func ShowTemperatures() {
 core.ClearScreen()
 core.ShowBanner()
-fmt.Println("\n\033[32m🌡️ MONITOREO TÉRMICO DE SENSORES ACPI / WMI\033[0m")
+fmt.Println("\n\033[32m🌡️ MONITOREO TÉRMICO DE SENSORES ACPI / WMI Y FRECUENCIA CPU\033[0m")
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
 
-out, err := core.RunPowerShellCmd("Get-WmiObject -Namespace root/wmi -Class MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue | ForEach-Object { [math]::Round(($_.CurrentTemperature - 2732) / 10, 1) }")
-tempStr := strings.TrimSpace(out)
-if err == nil && tempStr != "" {
-temps := strings.Split(tempStr, "\n")
-for idx, t := range temps {
-t = strings.TrimSpace(t)
-if t != "" {
-fmt.Printf("  \033[36m[SENSOR %d]\033[0m       🌡️ Temperatura actual: \033[32m%s °C\033[0m\n", idx+1, t)
-}
-}
+psTemp := `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$temps = @(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue)
+if ($temps.Count -gt 0) {
+    Write-Output "  [SENSORES TÉRMICOS ACPI]"
+    $i = 1
+    foreach ($t in $temps) {
+        $c = [math]::Round(($t.CurrentTemperature - 2732) / 10, 1)
+        Write-Output "    • Sensor #$i : $c °C"
+        $i++
+    }
 } else {
-fmt.Println("  \033[33m[AVISO]\033[0m          Sensores térmicos OEM reservados o no expuestos por la BIOS del equipo.")
+    Write-Output "  [SENSORES TÉRMICOS]"
+    Write-Output "    • Sensores OEM reservados o no expuestos por la BIOS del equipo."
+}
+
+$cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($cpu) {
+    $cur = [double]$cpu.CurrentClockSpeed
+    $max = [double]$cpu.MaxClockSpeed
+    $pct = if ($max -gt 0) { [math]::Round(($cur / $max) * 100, 0) } else { 0 }
+    Write-Output ""
+    Write-Output "  [FRECUENCIA DE PROCESADOR (CONTROL DE THROTTLING)]"
+    Write-Output "    • Velocidad actual / máx : $cur MHz / $max MHz ($pct%)"
+    if ($cpu.LoadPercentage -ne $null) {
+        Write-Output "    • Carga actual de CPU    : $($cpu.LoadPercentage)%"
+    }
+}
+`
+out, err := core.RunPowerShellCmd(psTemp)
+if err == nil && strings.TrimSpace(out) != "" {
+fmt.Println(out)
+} else {
+fmt.Println("  \033[33m[AVISO]\033[0m          No se pudieron leer sensores térmicos ni frecuencia de CPU.")
 }
 
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")

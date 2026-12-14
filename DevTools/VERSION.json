@@ -1,9 +1,9 @@
 ﻿{
-    "version":  "7.1.0",
+    "version":  "7.1.1",
     "project":  "TechFlow Suite Pro",
     "edition":  "Native Go Edition",
     "architecture":  "Go 1.22+ / Windows x64",
     "author":  "Luis Fernando García Enciso",
     "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Mejora en la sistema de instalacion de kit de posinstalacion y mejoras en el soporte pro para mostrar mejores datos de componentes de hardware y updates de componentes"
+    "changelog":  "Mejoras en Soporte Técnico Pro [K]: telemetría S.M.A.R.T. y desgaste en [A] Discos, estado y canal de licencia en [C] Clave BIOS, desgaste real y batteryreport en [F] Batería, diagnóstico rápido y exportación .txt en [H] Eventos Críticos, y control de frecuencia CPU en [T] Temperaturas."
 }
