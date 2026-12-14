@@ -1,0 +1,220 @@
+﻿=================================================================
+TECHFLOW SUITE PRO v7.0 (GO EDITION) - COMPREHENSIVE CONTEXT
+FECHA DE CAPTURA : 2026-12-13 22:45:54
+RUTA RAIZ        : C:\TechFlow_Go
+=================================================================
+
+--- INVENTARIO DE ARCHIVOS Y HASHES ---
+[.gitignore                              ] |    17 Líneas | SHA256: 4950147338ACE668780E685E7424FE206BFE5D84553B15134452874BEC1F942B
+[demo_tour.ps1                           ] |    42 Líneas | SHA256: 51773499F410A0259A301517CD1D9C5021235BF773DAE10D059C380538B92E49
+[DevHub.bat                              ] |    20 Líneas | SHA256: 6B88DE1DA0DFF0BD78379817FF3212DEE35BF6FF3395B4D1520A380B4AEFCEDE
+[go.mod                                  ] |     2 Líneas | SHA256: 6E8EE1EC02680554404AEDAC3318D564C065AFEC25E012083A1710A568311C42
+[Iniciar_TechFlow.bat                    ] |    18 Líneas | SHA256: F53D07A76B92A40A30DDE4E7BD157A7A5B4AF644816441F7094A0F4CB700042F
+[install.ps1                             ] |    53 Líneas | SHA256: 621D756974B79B8B1384880F88C73BF623AE400AB97167ED626679D57E670944
+[README.md                               ] |   128 Líneas | SHA256: 97C67B6D6CBAA6DCCFA6CEF5049A9A2F001D28EFAE3031167C84FD64DAF30272
+[rufus.com                               ] |     3 Líneas | SHA256: 5F819F6EAE4B5845C082EDF14CB389AB9805BC3C17440F3B5398D4FDD0079FFE
+[techflow.exe                            ] | 82461 Líneas | SHA256: 3FDAD3D846969B3B7856D3DB5C7EA84FF6C2DDCD03EA3798A1390F34A84BFAA8
+[TechFlow_Pro.exe                        ] | 62168 Líneas | SHA256: 1985124266A6B6DF3EE07CAE3E0C5924146BCE9C6B6B869AF9560F1AA5075F5C
+[TechFlow_v7_Demo_ES.srt                 ] |    88 Líneas | SHA256: 4E9C185F6BABAE850780ADC8BCAC25CF9457AFDB7807331D11CFB44555BAD431
+[cmd\techflow\app.ico                    ] |  3596 Líneas | SHA256: 07BD71AA93DFAE0DB6443296522AF7745A394DB05625AB1EA8E6260B24B8DAED
+[cmd\techflow\app.manifest               ] |    11 Líneas | SHA256: 4378F8CB419A503A3A43BEDE956657B81D9BF2526231B5403951AC5405FF7A07
+[cmd\techflow\main.go                    ] |   217 Líneas | SHA256: 009763A80B225B697B283AC8C283CDD3728CF42CB444D1DF9D5BB72124E68551
+[cmd\techflow\rsrc_windows_amd64.syso    ] |  3607 Líneas | SHA256: 8A01A45DBC622430B1E4403A4ACD28BA6010321AA98846265B2391A67F3BC9A1
+[DevTools\AI_PROMPT_MASTER.md            ] |    20 Líneas | SHA256: DD98186D7C4C4A842A4E5E90C064F05A4D248A2059C5994A1FC739E63286E967
+[DevTools\AI_SCANNER.ps1                 ] |    66 Líneas | SHA256: F0D9251A8C71B7D1EE00B4798673EF8AB733331CFC71EDCF20BD6AF8B19D3D95
+[DevTools\BUMP_VERSION.ps1               ] |    56 Líneas | SHA256: 31F252543E8987CDE4D14C9B48249406FFA7FD8FA57FF65E44F3FCA061A40044
+[DevTools\DevHub.bat                     ] |    20 Líneas | SHA256: 6B88DE1DA0DFF0BD78379817FF3212DEE35BF6FF3395B4D1520A380B4AEFCEDE
+[DevTools\DevHub.ps1                     ] |   254 Líneas | SHA256: AF381EB24DBD0D13C2E18198D59283C43EC092B51A496E87A0AD4D0BFF9867D8
+[DevTools\TEST_MODULES.ps1               ] |    26 Líneas | SHA256: D9E3D7869FD9E6544598B6A2A96AE3D7D3DDAB1233B472565EF869DC8017C2CD
+[DevTools\VERSION.json                   ] |     9 Líneas | SHA256: E6602DFE95B4F28C2280E45352AAF4E288A00C9CDD416E21F94A6FB411F3879A
+[pkg\apps\manager.go                     ] |   641 Líneas | SHA256: 0E792190EA1B3775D3E60BA293D17133AC65573405072F264CFE77C6E0553BE2
+[pkg\backup\engine.go                    ] |   241 Líneas | SHA256: DAB5DD03F618F37A1E9D918AE12C4BA81F71A4F695D2B85188B8090C311E70A7
+[pkg\core\demo.go                        ] |    48 Líneas | SHA256: 39C1E3C1CA9E4ADCA67DBD5CBBAC142C37B67D7B80F5F1BC8742AD87785C2719
+[pkg\core\input.go                       ] |    32 Líneas | SHA256: E6F2D0D7F6FEF608F5FD0C509B34A82F3D91D573039046A1EA1D664F150779C5
+[pkg\core\startup.go                     ] |    11 Líneas | SHA256: 91999C829988A67ACF12036CF29ED816FCCF1DCEF8BEE4F3DDC5823458ED78E9
+[pkg\core\system.go                      ] |   108 Líneas | SHA256: 689DDD42A65EA2AA862FA063872106DD3537EFB9865B2DB08F983DC722B2E741
+[pkg\core\updater.go                     ] |    66 Líneas | SHA256: B8FBC62431E0F3477174B92A508A81F6FC640101C9F796F2EFC9BC788338EB8E
+[pkg\core\window.go                      ] |    30 Líneas | SHA256: 3FC3D2A2DC29A4DFFA95A9CDE88D4F77B63A1FE80E5952C4CE2C10725E6B05F7
+[pkg\devtools\devhub.go                  ] |   301 Líneas | SHA256: 631A90220D732CF2B81E5CE7E3258EB1E40E72198767AA453D65E72EE1E13D7A
+[pkg\devtools\sysinternals.go            ] |    87 Líneas | SHA256: 6E64F71CFB6B8A9612A8835E0120DEA5D236E3AE663412A575DA1EA63940994F
+[pkg\hardware\diagnostics.go             ] |   114 Líneas | SHA256: 9D05AEEE8E6F045BC6FBE0CD442DE6CEBC0986816C4B0A403844D70EC5AA61DB
+[pkg\hardware\drivers.go                 ] |    83 Líneas | SHA256: 96C495029C98DC2DAE51A582384967A3BE00437B3774021B7590491761058907
+[pkg\hardware\passwords.go               ] |   104 Líneas | SHA256: F671379C0553C3F056376111C021767FD0B899A0B4D3E195B33B7D924986DA74
+[pkg\maintenance\cleanup.go              ] |   120 Líneas | SHA256: 13A16CAF0E248EA58AEA704146F461059C2A2B8E81D2B7E593E81C5AB8841904
+[pkg\maintenance\extended_tools.go       ] |    68 Líneas | SHA256: 9128AC27109F424116A288FC82785146CD1BCCD42FCF79EF9EB5ED409C4A53D5
+[pkg\maintenance\office_aio.go           ] |    51 Líneas | SHA256: 2D8A3CFA9BF402F94D01A8969E339BA65EB1F30A892EA60F7C9FD42557E5AEB2
+[pkg\maintenance\system_tools.go         ] |   380 Líneas | SHA256: 309CB8FFC300839D1685F4BB4E5D5055B348B58E09EA5D66D0744AC88087004F
+[pkg\maintenance\system_tweaks.go        ] |    88 Líneas | SHA256: E4531A3B8D22E7D59BEDE0828067BD943EBAD501F4B80EBE38B71ABD6CA09C26
+[pkg\media\downloader.go                 ] |   599 Líneas | SHA256: A3A69D3A3FA3A3E53F073B1DD9DFAD3B84FA69A3C6356363A9DB1D90918B99AB
+[pkg\office\installer.go                 ] |    52 Líneas | SHA256: A2748B71AEB835078704B1675EE613116DE43FC07D1A20575B2910B4F25205E1
+[pkg\office\menu.go                      ] |   108 Líneas | SHA256: 6FC70113301C9A05B4F7E93FF523CDBFBD074B1BE91E1030E147E1C16E7D37E7
+
+--- MAPA DE FUNCIONES GO POR PAQUETE ---
+[cmd\techflow\main.go]
+  ├─ Func: getUsername
+  ├─ Func: showMainMenu
+  ├─ Func: showSubmenuK
+  ├─ Func: main
+
+[pkg\apps\manager.go]
+  ├─ Func: InvokeSmartInstall
+  ├─ Func: downloadFile
+  ├─ Func: unzipArchive
+  ├─ Func: installAutoApp
+  ├─ Func: invokeUninstallMenu
+  ├─ Func: showCategoryApps
+  ├─ Func: runPresetProfile
+  ├─ Func: InvokeKitPostFormat
+  ├─ Func: InvokeWingetMenu
+
+[pkg\backup\engine.go]
+  ├─ Func: scanDrives
+  ├─ Func: selectDrive
+  ├─ Func: getNextBackupDir
+  ├─ Func: estimateFoldersSize
+  ├─ Func: backupFolders
+  ├─ Func: BackupProfile
+  ├─ Func: InvokeBackup
+  ├─ Func: InvokeRestore
+
+[pkg\core\demo.go]
+  ├─ Func: detectDemoMode
+  ├─ Func: isSafeReadOnlyCommand
+  ├─ Func: simulateDemoCommand
+
+[pkg\core\input.go]
+  ├─ Func: ReadMenuOption
+  ├─ Func: PauseEnter
+
+[pkg\core\startup.go]
+  ├─ Func: RunStartupSequence
+  ├─ Func: CheckStartup
+
+[pkg\core\system.go]
+  ├─ Func: IsAdmin
+  ├─ Func: EnsureAdmin
+  ├─ Func: ClearScreen
+  ├─ Func: ShowBanner
+  ├─ Func: RunPowerShellCmd
+
+[pkg\core\updater.go]
+  ├─ Func: ApplySelfUpdate
+  ├─ Func: CleanOldBinary
+
+[pkg\core\window.go]
+  ├─ Func: ForceForegroundWindow
+
+[pkg\devtools\devhub.go]
+  ├─ Func: resolveGhPath
+  ├─ Func: clearDevScreen
+  ├─ Func: ensureGitHubSession
+  ├─ Func: ShowDevHub
+  ├─ Func: launchDemoInstance
+  ├─ Func: manageGitHubAuth
+  ├─ Func: runCodeAudit
+  ├─ Func: buildBinary
+  ├─ Func: packageZip
+  ├─ Func: gitPushChanges
+  ├─ Func: uploadGitHubRelease
+
+[pkg\devtools\sysinternals.go]
+  ├─ Func: downloadFile
+  ├─ Func: InvokeSysinternalsKit
+
+[pkg\hardware\diagnostics.go]
+  ├─ Func: ShowSystemInfo
+  ├─ Func: ShowBatteryHealth
+  ├─ Func: ShowTemperatures
+
+[pkg\hardware\drivers.go]
+  ├─ Func: ExportDrivers
+  ├─ Func: RestoreDrivers
+  ├─ Func: InvokeDriverManagement
+
+[pkg\hardware\passwords.go]
+  ├─ Func: GenerateSecurePassword
+  ├─ Func: generateNumericPIN
+  ├─ Func: copyToClipboard
+  ├─ Func: InvokePasswordGenerator
+
+[pkg\maintenance\cleanup.go]
+  ├─ Func: InvokeTempOptimizer
+  ├─ Func: purgeDirectory
+  ├─ Func: cleanDirSafe
+  ├─ Func: runExpressClean
+  ├─ Func: runWinUpdateClean
+  ├─ Func: runThumbAndDNSClean
+  ├─ Func: runRecycleAndDumpsClean
+
+[pkg\maintenance\extended_tools.go]
+  ├─ Func: ShowOfficeActivationHub
+  ├─ Func: InvokeWinUtilTitus
+  ├─ Func: InvokeUserManagement
+
+[pkg\maintenance\office_aio.go]
+  ├─ Func: ShowOfficeAIO
+
+[pkg\maintenance\system_tools.go]
+  ├─ Func: runCLI
+  ├─ Func: ShowDiagnosticMenu
+  ├─ Func: InvokeBypassWin11
+  ├─ Func: InvokeNetworkRepair
+  ├─ Func: InvokeDiskMaintenance
+  ├─ Func: ShowLiveMonitor
+  ├─ Func: InvokeRemoteDesktop
+
+[pkg\maintenance\system_tweaks.go]
+  ├─ Func: InvokeDefenderControl
+  ├─ Func: InvokeAutoFlow
+
+[pkg\media\downloader.go]
+  ├─ Func: fileExists
+  ├─ Func: downloadFileHTTP
+  ├─ Func: unzipArchive
+  ├─ Func: ensureDependencies
+  ├─ Func: detectUSB
+  ├─ Func: sanitizeFilename
+  ├─ Func: logDownloadHistory
+  ├─ Func: showDownloadHistory
+  ├─ Func: showNotes
+  ├─ Func: executeBatchDownload
+  ├─ Func: evaluateNightShutdown
+  ├─ Func: InvokeDownloadCenter
+
+[pkg\office\installer.go]
+  ├─ Func: GenerarXMLConfig
+  ├─ Func: DescargarODT
+  ├─ Func: EjecutarInstalacionODT
+
+[pkg\office\menu.go]
+  ├─ Func: ShowOfficeMenu
+  ├─ Func: desplegarViaODT
+  ├─ Func: mostrarEnlacesCDN
+  ├─ Func: consultarLicenciamientoOffice
+
+--- DIRECTIVAS DEL PROYECTO (AI_PROMPT_MASTER.md) ---
+# TECHFLOW SUITE PRO v7.0 (GO EDITION) - MASTER CONTEXT & DIRECTIVES
+
+## 1. RESUMEN DEL PROYECTO
+- **Nombre**: TechFlow Suite Pro v7.0 (Edición Nativa Go)
+- **Autor / Arquitectura**: Luis Fernando García Enciso (Soluciones IT)
+- **Ruta Oficial de Trabajo**: `C:\TechFlow_Go`
+- **Punto de Entrada**: `cmd\techflow\main.go`
+- **Binario Final**: `TechFlow_Pro.exe`
+- **Submódulos / Paquetes**:
+  - `pkg\core`: Banner, pantalla limpia por Win32 API, auto-elevación UAC, lector de teclado y startup checks.
+  - `pkg\apps`: Gestor Winget/Choco, catálogo 22 categorías, kit post-formato y perfiles predefinidos.
+  - `pkg\backup`: Motor multihilo Robocopy, detección de unidades USB y restauración dinámica a `C:\Users`.
+  - `pkg\maintenance`: Limpieza temporales, WinSxS ResetBase, DiskPart simplificado, Auto-Flow y MassGrave.
+  - `pkg\hardware`: Sensores térmicos ACPI, salud batería, clave BIOS OA3x, drivers DISM/pnputil y generador contraseñas.
+  - `pkg\devtools`: Sysinternals Kit (11 herramientas oficiales descargadas en caliente).
+  - `pkg\media`: Downloader yt-dlp con modo DJ por marcas de tiempo, selector de calidad y modo nocturno.
+
+## 2. REGLAS ESTRICTAS PARA ASISTENTES IA (GEMINI, CLAUDE, GPT)
+1. **PARIDAD 1:1 SIN TRUNCAMIENTO**: Jamás sustituir funciones Go por comentarios tipo `// [resto del código...]`. Todo script o paquete debe entregarse completo.
+2. **AISLAMIENTO DE PROYECTO**: La suite Go reside exclusivamente en `C:\TechFlow_Go`. No mezclar con `C:\TechFlowSuite` ni `C:\TechFlow_Suite_Pro_v6`.
+3. **LIMPIEZA DE PANTALLA PURA**: Toda llamada a menú debe invocar `core.ShowBanner()` que ejecuta `cls` atado a los descriptores estándar de Windows para evitar duplicados.
+4. **BLINDAJE DE ENTRADA**: La lectura en consola debe exigir confirmación con ENTER mediante `core.ReadMenuOption()` para prevenir saltos accidentales de teclas.
+
+
+

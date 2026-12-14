@@ -44,7 +44,7 @@ return
 
 switch opt {
 case "1":
-fmt.Println("\n  \033[36m[*] Unidades disponibles (excluyendo unidad del sistema C:):\033[0m\n")
+fmt.Println("\n  \033[36m[*] Unidades disponibles (excluyendo unidad del sistema C:):\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveLetter -ne 'C' } | Select-Object DriveLetter, FileSystemLabel, FileSystem, DriveType, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
 fmt.Println(out)
 
@@ -74,7 +74,7 @@ fmt.Printf("  \033[32m[✔] Unidad %s: formateada correctamente.\033[0m\n", lett
 core.PauseEnter("")
 
 case "2":
-fmt.Println("\n  \033[36m[*] Discos físicos detectados (El Disco 0 del sistema está protegido):\033[0m\n")
+fmt.Println("\n  \033[36m[*] Discos físicos detectados (El Disco 0 del sistema está protegido):\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-Disk | Select-Object Number, FriendlyName, PartitionStyle, BusType, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
 fmt.Println(out)
 
@@ -194,7 +194,7 @@ _, _ = core.RunPowerShellCmd(`reg.exe add "HKCU\Software\Classes\CLSID\{86ca1aa0
 fmt.Println("  \033[32m[✔] Menú clásico aplicado (reinicia el Explorador para ver cambios).\033[0m")
 core.PauseEnter("")
 case "4":
-fmt.Println("\n  \033[36m[*] Auditando TPM y arranque seguro...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Auditando TPM y arranque seguro...\033[0m")
 out, _ := core.RunPowerShellCmd("Get-Tpm | Select-Object TpmPresent, TpmReady, TpmEnabled | Format-List; Confirm-SecureBootUEFI")
 fmt.Println(out)
 core.PauseEnter("")
@@ -246,16 +246,16 @@ runCLI("ipconfig", "/flushdns")
 fmt.Println("  \033[32m[✔] DNS 1.1.1.1 asignado correctamente.\033[0m")
 core.PauseEnter("")
 case "3":
-fmt.Println("\n  \033[36m[*] Estado de interfaces activas:\033[0m\n")
+fmt.Println("\n  \033[36m[*] Estado de interfaces activas:\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-NetIPConfiguration | Select-Object InterfaceAlias, IPv4Address, IPv4DefaultGateway, DNSServer | Format-List`)
 fmt.Println(out)
 core.PauseEnter("")
 case "4":
-fmt.Println("\n  \033[36m[*] Probando conectividad y latencia hacia 1.1.1.1...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Probando conectividad y latencia hacia 1.1.1.1...\033[0m")
 runCLI("ping", "-n", "4", "1.1.1.1")
 core.PauseEnter("")
 case "5":
-fmt.Println("\n  \033[36m[*] Perfiles Wi-Fi y claves almacenadas en el equipo:\033[0m\n")
+fmt.Println("\n  \033[36m[*] Perfiles Wi-Fi y claves almacenadas en el equipo:\033[0m")
 ps := `
 $profiles = netsh wlan show profiles | Select-String ":\s+(.+)$" | ForEach-Object { $_.Matches.Groups[1].Value.Trim() }
 foreach ($p in $profiles) {
@@ -298,18 +298,18 @@ return
 
 switch opt {
 case "1":
-fmt.Println("\n  \033[36m[*] Consultando telemetría física de almacenamiento...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Consultando telemetría física de almacenamiento...\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, HealthStatus, OperationalStatus, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
 fmt.Println(out)
 core.PauseEnter("")
 case "2":
-fmt.Println("\n  \033[36m[*] Ejecutando ReTrim / Optimización en unidad C:...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Ejecutando ReTrim / Optimización en unidad C:...\033[0m")
 out, _ := core.RunPowerShellCmd(`Optimize-Volume -DriveLetter C -ReTrim -Verbose`)
 fmt.Println(out)
 fmt.Println("  \033[32m[✔] Optimización de unidad completada.\033[0m")
 core.PauseEnter("")
 case "3":
-fmt.Println("\n  \033[36m[*] Volúmenes y particiones montadas:\033[0m\n")
+fmt.Println("\n  \033[36m[*] Volúmenes y particiones montadas:\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-Volume | Where-Object { $_.DriveLetter } | Select-Object DriveLetter, FileSystemLabel, FileSystem, DriveType, @{N='LibreGB';E={[math]::Round($_.SizeRemaining/1GB,1)}}, @{N='TotalGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
 fmt.Println(out)
 core.PauseEnter("")

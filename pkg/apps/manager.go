@@ -406,46 +406,56 @@ func invokeUninstallMenu() {
 }
 
 func showCategoryApps(cat Category) {
-	core.ShowBanner()
-	fmt.Printf("\n \033[36m📂 %s (%d aplicaciones)\033[0m\n", cat.Name, len(cat.Apps))
-	fmt.Println(" ═══════════════════════════════════════════════════════════════════")
+validOpts := []string{"TODO", "X"}
+for _, app := range cat.Apps {
+validOpts = append(validOpts, strconv.Itoa(app.Num))
+}
 
-	for i := 0; i < len(cat.Apps); i += 2 {
-		line := fmt.Sprintf("   [%3d] %-28s", cat.Apps[i].Num, cat.Apps[i].Name)
-		if i+1 < len(cat.Apps) {
-			line += fmt.Sprintf("   [%3d] %-28s", cat.Apps[i+1].Num, cat.Apps[i+1].Name)
-		}
-		fmt.Println(line)
-	}
+for {
+core.ShowBanner()
+fmt.Printf("\n \033[36m📂 %s (%d aplicaciones)\033[0m\n", cat.Name, len(cat.Apps))
+fmt.Println(" ═══════════════════════════════════════════════════════════════════")
 
-	fmt.Println("\n ═══════════════════════════════════════════════════════════════════")
-	fmt.Println(" \033[33m💡 Escribe el numero de la app, 'TODO' para todas, o 'X' para volver\033[0m")
+for i := 0; i < len(cat.Apps); i += 2 {
+line := fmt.Sprintf("   [%3d] %-28s", cat.Apps[i].Num, cat.Apps[i].Name)
+if i+1 < len(cat.Apps) {
+line += fmt.Sprintf("   [%3d] %-28s", cat.Apps[i+1].Num, cat.Apps[i+1].Name)
+}
+fmt.Println(line)
+}
 
-	input := core.ReadMenuOption("\n > SELECCIONE:", nil, "")
-	if strings.ToUpper(input) == "X" || input == "" {
-		return
-	}
+fmt.Println("\n ═══════════════════════════════════════════════════════════════════")
+fmt.Println(" \033[33m💡 Escribe el numero de la app, 'TODO' para todas, o 'X' para volver\033[0m")
 
-	if strings.ToUpper(input) == "TODO" {
-		for _, app := range cat.Apps {
-			InvokeSmartInstall(app.ID, app.Name, app.Choco)
-		}
-		core.PauseEnter("")
-		return
-	}
+input := strings.TrimSpace(core.ReadMenuOption("\n > SELECCIONE:", validOpts, ""))
+if strings.ToUpper(input) == "X" {
+return
+}
+if input == "" {
+continue
+}
 
-	num, err := strconv.Atoi(input)
-	if err == nil {
-		for _, app := range cat.Apps {
-			if app.Num == num {
-				InvokeSmartInstall(app.ID, app.Name, app.Choco)
-				core.PauseEnter("")
-				return
-			}
-		}
-	}
-	fmt.Println(" \033[31m[!] Opcion no valida.\033[0m")
-	core.PauseEnter("")
+if strings.ToUpper(input) == "TODO" {
+for _, app := range cat.Apps {
+InvokeSmartInstall(app.ID, app.Name, app.Choco)
+}
+core.PauseEnter("")
+return
+}
+
+num, err := strconv.Atoi(input)
+if err == nil {
+for _, app := range cat.Apps {
+if app.Num == num {
+InvokeSmartInstall(app.ID, app.Name, app.Choco)
+core.PauseEnter("")
+return
+}
+}
+}
+fmt.Println(" \033[31m[!] Opcion no valida.\033[0m")
+core.PauseEnter("")
+}
 }
 
 func runPresetProfile(perfil string) {
@@ -536,9 +546,12 @@ fmt.Println(m)
 		fmt.Println(" \033[31m❌ [X] VOLVER AL MENÚ PRINCIPAL\033[0m")
 
 		validOpts := []string{"P", "U", "R", "0", "B", "M", "X"}
-		for _, cat := range categories {
-			validOpts = append(validOpts, cat.ID)
-		}
+for _, cat := range categories {
+validOpts = append(validOpts, cat.ID)
+if len(cat.ID) == 1 {
+validOpts = append(validOpts, "0"+cat.ID)
+}
+}
 
 		opt := core.ReadMenuOption("\n > SELECCIONE (categoria 1-22, P, U, R, 0, B, M, X):", validOpts, "")
 		if opt == "X" {
@@ -599,12 +612,16 @@ foreach($b in $bloat){ Get-AppxPackage $b | Remove-AppxPackage -ErrorAction Sile
 				installAutoApp(appName)
 			}
 		default:
-			for _, cat := range categories {
-				if cat.ID == opt {
-					showCategoryApps(cat)
-					break
-				}
-			}
+normOpt := strings.TrimSpace(opt)
+if normOpt != "0" {
+normOpt = strings.TrimLeft(normOpt, "0")
+}
+for _, cat := range categories {
+if cat.ID == normOpt {
+showCategoryApps(cat)
+break
+}
+}
 		}
 	}
 }

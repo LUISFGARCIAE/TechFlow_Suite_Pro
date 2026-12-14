@@ -66,7 +66,7 @@ fmt.Println("  \033[32m[✔] Cuenta de Administrador integrada habilitada.\033[0
 }
 core.PauseEnter("")
 case "4":
-fmt.Println("\n  \033[36m[*] Consultando cuentas locales del equipo...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Consultando cuentas locales del equipo...\033[0m")
 out, _ := core.RunPowerShellCmd("Get-LocalUser | Select-Object Name, Enabled, PasswordRequired, LastLogon | Format-Table -AutoSize")
 fmt.Println(out)
 core.PauseEnter("")

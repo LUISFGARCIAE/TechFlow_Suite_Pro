@@ -86,7 +86,10 @@ fmt.Print("\033[H\033[2J\033[3J")
 }
 
 func ShowBanner() {
-	ClearScreen()
+ClearScreen()
+if IsDemoMode {
+fmt.Println(" \033[43;30m  🎬 MODO DEMOSTRACIÓN ACTIVO (SOLO LECTURA / SIMULACIÓN SEGURA)  \033[0m")
+}
 fmt.Print("\033[36m")
 fmt.Println("╔═════════════════════════════════════════════════════════════════════════════════╗")
 fmt.Println("║ ╔═════════════════════════════════════════════════════════════════════════════╗ ║")
@@ -98,7 +101,7 @@ fmt.Println("║ ║      ██║   ██╔══╝  ██║     ██�
 fmt.Println("║ ║      ██║   ███████╗╚██████╗██║  ██║    ██║     ███████╗╚██████╔╝╚███╔███╔╝  ║ ║")
 fmt.Println("║ ║      ╚═╝   ╚══════╝ ╚═════╝╚═╝  ╚═╝    ╚═╝     ╚══════╝ ╚═════╝  ╚══╝╚══╝   ║ ║")
 fmt.Println("║ ║                                                                             ║ ║")
-fmt.Println("║ ║                              GO EDITION v7.0                                ║ ║")
+fmt.Println("║ ║                              GO EDITION v7.1                                ║ ║")
 fmt.Println("║ ║                SOLUCIONES IT - LUIS FERNANDO GARCIA ENCISO                  ║ ║")
 fmt.Println("║ ║                                                                             ║ ║")
 fmt.Println("║ ╚═════════════════════════════════════════════════════════════════════════════╝ ║")
@@ -107,6 +110,9 @@ fmt.Print("\033[0m")
 }
 
 func RunPowerShellCmd(cmdStr string) (string, error) {
+if IsDemoMode && !isSafeReadOnlyCommand(cmdStr) {
+return simulateDemoCommand(cmdStr)
+}
 cmd := exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", cmdStr)
 out, err := cmd.CombinedOutput()
 return string(out), err

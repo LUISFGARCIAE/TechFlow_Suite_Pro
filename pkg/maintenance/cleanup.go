@@ -15,7 +15,7 @@ for {
 core.ShowBanner()
 fmt.Println("\n\033[44;37m 🧹 OPTIMIZACIÓN Y PURGA PROFUNDA DE TEMPORALES \033[0m")
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Println("  \033[36m[1] LIMPIEZA RÁPIDA (EXPRESS)  \033[0m - Purgar %TEMP%, Windows\\Temp y Prefetch")
+fmt.Printf("  \033[36m[1] LIMPIEZA RÁPIDA (EXPRESS)  \033[0m - Purgar %%%%TEMP%%%%, Windows\\Temp y Prefetch" + "\n")
 fmt.Println("  \033[36m[2] CACHÉ WINDOWS UPDATE       \033[0m - Vaciar descargas viejas de SoftwareDistribution")
 fmt.Println("  \033[36m[3] CACHÉ MINIATURAS Y DNS     \033[0m - Limpiar Thumbnails, caché web y FlushDNS")
 fmt.Println("  \033[36m[4] PAPELERA Y VOLCADOS BSOD   \033[0m - Vaciar Papelera, reportes WER y Minidumps")
@@ -81,7 +81,7 @@ return deleted
 }
 
 func runExpressClean() {
-fmt.Println("\n  \033[36m[*] Ejecutando Limpieza Rápida de Temporales...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Ejecutando Limpieza Rápida de Temporales...\033[0m")
 userTemp := os.TempDir()
 winTemp := `C:\Windows\Temp`
 prefetch := `C:\Windows\Prefetch`
@@ -97,7 +97,7 @@ fmt.Printf("  \033[36m[PREFETCH]\033[0m      🧹 Elementos eliminados: \033[32m
 }
 
 func runWinUpdateClean() {
-fmt.Println("\n  \033[36m[*] Purgando caché de Windows Update...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Purgando caché de Windows Update...\033[0m")
 _ = exec.Command("net", "stop", "wuauserv").Run()
 _ = exec.Command("net", "stop", "bits").Run()
 
@@ -110,7 +110,7 @@ _ = exec.Command("net", "start", "bits").Run()
 }
 
 func runThumbAndDNSClean() {
-fmt.Println("\n  \033[36m[*] Limpiando caché de miniaturas y resolución DNS...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Limpiando caché de miniaturas y resolución DNS...\033[0m")
 localAppData := os.Getenv("LOCALAPPDATA")
 thumbDir := filepath.Join(localAppData, `Microsoft\Windows\Explorer`)
 
@@ -128,7 +128,7 @@ fmt.Println("  \033[36m[DNS RESOLVER]\033[0m  🧹 Caché DNS vaciada correctame
 }
 
 func runRecycleAndDumpsClean() {
-fmt.Println("\n  \033[36m[*] Vaciando Papelera y volcados de memoria...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Vaciando Papelera y volcados de memoria...\033[0m")
 _ = exec.Command("powershell", "-NoProfile", "-Command", "Clear-RecycleBin -Force -ErrorAction SilentlyContinue").Run()
 fmt.Println("  \033[36m[PAPELERA]\033[0m      🧹 Papelera de reciclaje vaciada en todas las unidades")
 

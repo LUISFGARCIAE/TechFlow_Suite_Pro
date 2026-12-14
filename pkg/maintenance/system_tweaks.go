@@ -63,7 +63,7 @@ fmt.Println("  \033[32m[✔] Carpeta excluida exitosamente.\033[0m")
 }
 core.PauseEnter("")
 case "6":
-fmt.Println("\n  \033[36m[*] Consultando estado de Microsoft Defender...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Consultando estado de Microsoft Defender...\033[0m")
 out, _ := core.RunPowerShellCmd("Get-MpComputerStatus | Select-Object AntivirusEnabled, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IoavProtectionEnabled, AntivirusSignatureVersion | Format-List")
 fmt.Println(out)
 core.PauseEnter("")

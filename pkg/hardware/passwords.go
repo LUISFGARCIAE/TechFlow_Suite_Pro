@@ -60,7 +60,7 @@ for {
 core.ShowBanner()
 fmt.Println("\n\033[44;37m 🔑 GENERADOR CRIPTOGRÁFICO DE CONTRASEÑAS SEGURAS \033[0m")
 fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Println("  \033[90mClaves de alta entropía (16 caracteres) — Presiona [1-4] para copiar:\033[0m\n")
+fmt.Println("  \033[90mClaves de alta entropía (16 caracteres) — Presiona [1-4] para copiar:\033[0m")
 
 for i := 0; i < 4; i++ {
 fmt.Printf("    \033[36m[%d]\033[0m 🔐 \033[32m%s\033[0m\n", i+1, pwds[i])

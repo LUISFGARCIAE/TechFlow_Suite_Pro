@@ -100,7 +100,7 @@ fmt.Println("\033[36m───────────────────�
 }
 
 func consultarLicenciamientoOffice() {
-fmt.Println("\n  \033[36m[*] Consultando estado de activación mediante ospp.vbs...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Consultando estado de activación mediante ospp.vbs...\033[0m")
 paths := []string{
 `C:\Program Files\Microsoft Office\Office16\OSPP.VBS`,
 `C:\Program Files (x86)\Microsoft Office\Office16\OSPP.VBS`,

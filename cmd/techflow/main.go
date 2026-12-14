@@ -110,7 +110,7 @@ break
 
 switch opt {
 case "A":
-fmt.Println("\n  \033[36m[*] Consultando salud física de unidades...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Consultando salud física de unidades...\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus, @{N='SizeGB';E={[math]::Round($_.Size/1GB,1)}} | Format-Table -AutoSize`)
 fmt.Println(out)
 core.PauseEnter("")
@@ -136,12 +136,12 @@ hardware.ShowBatteryHealth()
 case "G":
 hardware.ShowSystemInfo()
 case "H":
-fmt.Println("\n  \033[36m[*] Últimos 10 eventos críticos o errores graves del sistema:\033[0m\n")
+fmt.Println("\n  \033[36m[*] Últimos 10 eventos críticos o errores graves del sistema:\033[0m")
 out, _ := core.RunPowerShellCmd(`Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2} -MaxEvents 10 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Id, ProviderName, @{N='Mensaje';E={($_.Message -split "\r?\n")[0]}} | Format-Table -AutoSize`)
 fmt.Println(out)
 core.PauseEnter("")
 case "I":
-fmt.Println("\n  \033[36m[*] Ejecutando CHKDSK C: /scan (auditoría en línea)...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Ejecutando CHKDSK C: /scan (auditoría en línea)...\033[0m")
 out, _ := core.RunPowerShellCmd("chkdsk C: /scan")
 fmt.Println(out)
 core.PauseEnter("")

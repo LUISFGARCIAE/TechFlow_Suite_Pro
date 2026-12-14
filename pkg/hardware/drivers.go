@@ -74,12 +74,12 @@ fmt.Println("\n  \033[32m[✔] Controladores inyectados correctamente.\033[0m")
 }
 core.PauseEnter("")
 case "3":
-fmt.Println("\n  \033[36m[*] Listando controladores OEM de terceros...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Listando controladores OEM de terceros...\033[0m")
 out, _ := core.RunPowerShellCmd("Get-WindowsDriver -Online | Select-Object Driver, ProviderName, ClassName, Version | Format-Table -AutoSize")
 fmt.Println(out)
 core.PauseEnter("")
 case "4":
-fmt.Println("\n  \033[36m[*] Buscando dispositivos con errores o sin controlador...\033[0m\n")
+fmt.Println("\n  \033[36m[*] Buscando dispositivos con errores o sin controlador...\033[0m")
 out, _ := core.RunPowerShellCmd("$err = Get-PnpDevice | Where-Object { $_.Status -ne 'OK' -and $_.Status -ne 'Unknown' }; if ($err) { $err | Select-Object Status, Class, FriendlyName, InstanceId | Format-Table -AutoSize } else { 'Todos los dispositivos PnP operan correctamente (Status: OK).' }")
 fmt.Println(out)
 core.PauseEnter("")

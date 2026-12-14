@@ -1,0 +1,9 @@
+﻿{
+    "version":  "7.1.0",
+    "project":  "TechFlow Suite Pro",
+    "edition":  "Native Go Edition",
+    "architecture":  "Go 1.22+ / Windows x64",
+    "author":  "Luis Fernando García Enciso",
+    "environment":  "C:\\TechFlow_Go",
+    "changelog":  "Mejora en la sistema de instalacion de kit de posinstalacion y mejoras en el soporte pro para mostrar mejores datos de componentes de hardware y updates de componentes"
+}

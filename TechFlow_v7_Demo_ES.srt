@@ -1,0 +1,111 @@
+﻿1
+00:00:00,000 --> 00:00:07,000
+Bienvenido a TechFlow Suite Pro v7.0 (Go Edition),
+la evolución nativa compilada en Go para soporte técnico en Windows.
+
+2
+00:00:07,000 --> 00:00:14,000
+Diseñada para mantenimiento y diagnóstico avanzado,
+sin dependencias pesadas y en un único ejecutable portable.
+
+3
+00:00:14,000 --> 00:00:20,000
+Arranque instantáneo listo para cualquier entorno de trabajo.
+
+4
+00:00:20,000 --> 00:00:27,000
+Su interfaz modular se adapta a cualquier resolución de pantalla:
+alterna en vivo entre vista horizontal compacta o vertical detallada.
+
+5
+00:00:27,000 --> 00:00:34,000
+Mantén siempre visibles el usuario activo,
+el estado del sistema y la hora en tiempo real.
+
+6
+00:00:34,000 --> 00:00:40,000
+Navegación directa por tecla, rápida y sin bloquear la consola.
+
+7
+00:00:40,000 --> 00:00:48,000
+Antes de intervenir cualquier equipo, TechFlow protege la información crítica.
+Con Backup Total respaldas perfiles completos de usuario.
+
+8
+00:00:48,000 --> 00:00:57,000
+Y con Gestión de Drivers exportas e importas todos los controladores
+firmados del equipo antes de realizar un formateo.
+
+9
+00:00:57,000 --> 00:01:05,000
+Prevención total de pérdida de datos y controladores.
+
+10
+00:01:05,000 --> 00:01:13,000
+Para preparación de unidades y borrado seguro, el módulo dedicado
+de Purga y Formateo centraliza DiskPart asistido.
+
+11
+00:01:13,000 --> 00:01:22,000
+Incluye creación de medios booteables y sanitización de almacenamiento
+con confirmaciones explícitas de seguridad.
+
+12
+00:01:22,000 --> 00:01:30,000
+Separación clara entre tareas destructivas y mantenimiento rutinario.
+
+13
+00:01:30,000 --> 00:01:38,000
+En mantenimiento y despliegue rápido, Optimizar Temp ejecuta una limpieza
+profunda en cinco niveles sin tocar archivos personales.
+
+14
+00:01:38,000 --> 00:01:47,000
+Mientras que el Kit Post Format automatiza la instalación silenciosa
+de utilidades esenciales vía Winget.
+
+15
+00:01:47,000 --> 00:01:55,000
+Ahorra horas en la puesta a punto de equipos nuevos o recién formateados.
+
+16
+00:01:55,000 --> 00:02:04,000
+El núcleo de diagnóstico está en Soporte Técnico Pro:
+reparación de imagen del sistema con DISM y SFC.
+
+17
+00:02:04,000 --> 00:02:13,000
+También integra salud física S.M.A.R.T. de discos y auditoría de energía.
+Y en Red y Wi-Fi, recuperas claves guardadas al instante.
+
+18
+00:02:13,000 --> 00:02:25,000
+Reinicia pilas TCP/IP o aplica DNS optimizados con un solo comando.
+
+19
+00:02:25,000 --> 00:02:34,000
+Para supervisión en tiempo real, el Monitor en Vivo muestra carga de CPU,
+memoria y telemetría sin abrir herramientas externas.
+
+20
+00:02:34,000 --> 00:02:44,000
+Además, Escritorio Remoto lanza clientes portables como RustDesk
+o AnyDesk sin dejar rastros instalados en el equipo del cliente.
+
+21
+00:02:44,000 --> 00:02:50,000
+Portabilidad total en soporte remoto y telemetría limpia.
+
+22
+00:02:50,000 --> 00:02:59,000
+TechFlow Suite Pro v7.0 es código abierto, ligero y diseñado
+para técnicos e ingenieros que buscan precisión y velocidad.
+
+23
+00:02:59,000 --> 00:03:08,000
+Descarga la versión portable directamente desde GitHub
+o desde el portal oficial de TechFlow Suite Pro.
+
+24
+00:03:08,000 --> 00:03:15,000
+Encuentra los enlaces directos en la descripción del video.
