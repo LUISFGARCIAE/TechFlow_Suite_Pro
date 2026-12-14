@@ -1,9 +1,9 @@
 ﻿{
-    "version":  "7.2.0",
+    "version":  "7.3.0",
     "project":  "TechFlow Suite Pro",
     "edition":  "Native Go Edition",
     "architecture":  "Go 1.22+ / Windows x64",
     "author":  "Luis Fernando García Enciso",
     "environment":  "C:\\TechFlow_Go",
-    "changelog":  "Mejoras en [M] Red y Reparación (diagnóstico escalonado, cambio rápido de DNS, release/renew IP y reporte .txt), [N] Mantenimiento de Disco (resumen con alerta C: \u003c 10%, auto ReTrim/Defrag SSD vs HDD, limpieza WinSxS y top carpetas pesadas) y [O] Monitor en Vivo (uptime, CPU/RAM y Top 5 procesos). Se eliminaron duplicidades con Soporte Técnico Pro [K]."
+    "changelog":  "Mejoras en [E] Optimizar Temp (vista previa sin borrar, limpieza selectiva de Windows/Update/Papelera/Navegadores con conteo real de MB/GB liberados), [P] Windows Defender Total (estado en tiempo real, firmas, escaneo rápido/completo y amenazas) y [Q] Auto-Flow Express (flujo medible con auto ReTrim/Defrag, chequeo de C:/red y reporte .txt)."
 }

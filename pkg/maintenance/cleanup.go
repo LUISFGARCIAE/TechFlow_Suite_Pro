@@ -13,54 +13,106 @@ validKeys := []string{"1", "2", "3", "4", "5", "X"}
 
 for {
 core.ShowBanner()
-fmt.Println("\n\033[44;37m 🧹 OPTIMIZACIÓN Y PURGA PROFUNDA DE TEMPORALES \033[0m")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Printf("  \033[36m[1] LIMPIEZA RÁPIDA (EXPRESS)  \033[0m - Purgar %%TEMP%%, Windows\\Temp y Prefetch" + "\n")
-fmt.Println("  \033[36m[2] CACHÉ WINDOWS UPDATE       \033[0m - Vaciar descargas viejas de SoftwareDistribution")
-fmt.Println("  \033[36m[3] CACHÉ MINIATURAS Y DNS     \033[0m - Limpiar Thumbnails, caché web y FlushDNS")
-fmt.Println("  \033[36m[4] PAPELERA Y VOLCADOS BSOD   \033[0m - Vaciar Papelera, reportes WER y Minidumps")
-fmt.Println("  \033[36m[5] PURGA PROFUNDA TOTAL (AIO) \033[0m - Ejecutar limpieza completa + WinSxS DISM")
+fmt.Println("\n  \033[44;37m 🧹  OPTIMIZAR TEMP - LIMPIEZA SEGURA Y MEDIBLE \033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m[1] VISTA PREVIA (SIMULACIÓN)  \033[0m - Ver cuánto pesa cada categoría sin borrar")
+fmt.Println("  \033[36m[2] TEMPORALES DE WINDOWS      \033[0m - Limpiar TEMP y Windows\\Temp + MB reales")
+fmt.Println("  \033[36m[3] CACHÉ DE WINDOWS UPDATE    \033[0m - Vaciar SoftwareDistribution\\Download")
+fmt.Println("  \033[36m[4] VACIAR PAPELERA RECICLAJE  \033[0m - Limpiar papelera en todas las unidades")
+fmt.Println("  \033[36m[5] CACHÉ DE NAVEGADORES       \033[0m - Chrome, Edge y Brave (mantiene sesiones)")
 fmt.Println("")
-fmt.Println("  \033[90m⌨️  CONTROL\033[0m")
 fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
 fmt.Println("  \033[31m[X] VOLVER                     \033[0m - Regresar al Menú Principal")
-fmt.Println("\033[36m═════════════════════════════════════════════════════════════════════════════\033[0m")
+fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
 
-opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE NIVEL DE LIMPIEZA:\033[0m", validKeys, "")
+opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", validKeys, "")
 if opt == "" {
 continue
 }
 if opt == "X" {
-return
+break
 }
 
 switch opt {
 case "1":
-runExpressClean()
+fmt.Println("\n  \033[36m[*] Escaneando tamaño actual de archivos temporales (sin borrar)...\033[0m")
+psPreview := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"function Get-DirMB($p) { if (Test-Path $p) { $b = (Get-ChildItem $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum; return [math]::Round(($b/1MB), 1) } else { return 0 } }; " +
+"$tUser = Get-DirMB $env:TEMP; " +
+"$tWin  = Get-DirMB 'C:\\Windows\\Temp'; " +
+"$tWu   = Get-DirMB 'C:\\Windows\\SoftwareDistribution\\Download'; " +
+"$tChr  = Get-DirMB (Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\User Data\\Default\\Cache'); " +
+"$tEdg  = Get-DirMB (Join-Path $env:LOCALAPPDATA 'Microsoft\\Edge\\User Data\\Default\\Cache'); " +
+"$tBrv  = Get-DirMB (Join-Path $env:LOCALAPPDATA 'BraveSoftware\\Brave-Browser\\User Data\\Default\\Cache'); " +
+"$tNav  = [math]::Round($tChr + $tEdg + $tBrv, 1); " +
+"$tot   = [math]::Round($tUser + $tWin + $tWu + $tNav, 1); " +
+"Write-Output \"  • %TEMP% (Usuario)       : $tUser MB\"; " +
+"Write-Output \"  • C:\\Windows\\Temp       : $tWin MB\"; " +
+"Write-Output \"  • Windows Update Cache   : $tWu MB\"; " +
+"Write-Output \"  • Caché Navegadores      : $tNav MB (Chrome:$tChr | Edge:$tEdg | Brave:$tBrv)\"; " +
+"Write-Output \"  -------------------------------------------------\"; " +
+"Write-Output \"  TOTAL ESTIMADO RECUPERABLE: $tot MB ($([math]::Round($tot/1024, 2)) GB)\""
+out, _ := core.RunPowerShellCmd(psPreview)
+fmt.Println(out)
 core.PauseEnter("")
 case "2":
-runWinUpdateClean()
+fmt.Println("\n  \033[33m[+] Limpiando TEMP y C:\\Windows\\Temp...\033[0m")
+psTemp := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"function Get-DirBytes($p) { if (Test-Path $p) { return (Get-ChildItem $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum } else { return 0 } }; " +
+"$before = (Get-DirBytes $env:TEMP) + (Get-DirBytes 'C:\\Windows\\Temp'); " +
+"Get-ChildItem $env:TEMP -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; " +
+"Get-ChildItem 'C:\\Windows\\Temp' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; " +
+"$after = (Get-DirBytes $env:TEMP) + (Get-DirBytes 'C:\\Windows\\Temp'); " +
+"$freed = [math]::Max(0, [math]::Round(($before - $after) / 1MB, 1)); " +
+"Write-Output \"  [✔] Limpieza completada. Espacio liberado: $freed MB ($([math]::Round($freed/1024, 2)) GB)\"; " +
+"Write-Output \"  [i] Los archivos en uso por Windows se omitieron de forma segura.\""
+out, _ := core.RunPowerShellCmd(psTemp)
+fmt.Println(out)
 core.PauseEnter("")
 case "3":
-runThumbAndDNSClean()
+confirm := core.ReadMenuOption("\n  ¿Detener servicios de Update temporalmente y vaciar caché? (S/N):", []string{"S", "N"}, "N")
+if confirm == "S" {
+fmt.Println("\n  \033[33m[+] Limpiando caché de Windows Update...\033[0m")
+psWu := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$p = 'C:\\Windows\\SoftwareDistribution\\Download'; " +
+"$before = if (Test-Path $p) { (Get-ChildItem $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum } else { 0 }; " +
+"Stop-Service wuauserv -Force -ErrorAction SilentlyContinue; Stop-Service bits -Force -ErrorAction SilentlyContinue; " +
+"if (Test-Path $p) { Get-ChildItem $p -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }; " +
+"Start-Service bits -ErrorAction SilentlyContinue; Start-Service wuauserv -ErrorAction SilentlyContinue; " +
+"$after = if (Test-Path $p) { (Get-ChildItem $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum } else { 0 }; " +
+"$freed = [math]::Max(0, [math]::Round(($before - $after) / 1MB, 1)); " +
+"Write-Output \"  [✔] Caché de Windows Update limpiada. Espacio liberado: $freed MB ($([math]::Round($freed/1024, 2)) GB)\""
+out, _ := core.RunPowerShellCmd(psWu)
+fmt.Println(out)
+}
 core.PauseEnter("")
 case "4":
-runRecycleAndDumpsClean()
+fmt.Println("\n  \033[33m[+] Vaciando Papelera de reciclaje...\033[0m")
+_, _ = core.RunPowerShellCmd("Clear-RecycleBin -Force -ErrorAction SilentlyContinue")
+fmt.Println("  \033[32m[✔] Papelera vaciada en todas las unidades disponibles.\033[0m")
 core.PauseEnter("")
 case "5":
-runExpressClean()
-runWinUpdateClean()
-runThumbAndDNSClean()
-runRecycleAndDumpsClean()
-fmt.Println("\n  \033[36m[DISM WINSXS]\033[0m   🧹 Limpiando almacén de componentes obsoletos...")
-_ = exec.Command("dism.exe", "/Online", "/Cleanup-Image", "/StartComponentCleanup").Run()
-fmt.Println("  \033[32m[✔] Purga profunda integral finalizada con éxito.\033[0m")
+fmt.Println("\n  \033[33m[+] Limpiando caché de navegadores (mantiene historial y sesiones)...\033[0m")
+psNav := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$paths = @(" +
+"(Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\User Data\\Default\\Cache')," +
+"(Join-Path $env:LOCALAPPDATA 'Microsoft\\Edge\\User Data\\Default\\Cache')," +
+"(Join-Path $env:LOCALAPPDATA 'BraveSoftware\\Brave-Browser\\User Data\\Default\\Cache')" +
+"); " +
+"$freedB = 0; " +
+"foreach ($p in $paths) { if (Test-Path $p) { " +
+"$b = (Get-ChildItem $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum; " +
+"Get-ChildItem $p -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; " +
+"$a = (Get-ChildItem $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum; " +
+"$freedB += [math]::Max(0, ($b - $a)) } }; " +
+"$freedMB = [math]::Round($freedB / 1MB, 1); " +
+"Write-Output \"  [✔] Caché de navegadores limpiada. Espacio liberado: $freedMB MB\""
+out, _ := core.RunPowerShellCmd(psNav)
+fmt.Println(out)
 core.PauseEnter("")
 }
 }
 }
-
-// purgeDirectory mantiene compatibilidad con system_tweaks.go
 func purgeDirectory(dirPath string) (int, int64) {
 return cleanDirSafe(dirPath), 0
 }
