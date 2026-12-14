@@ -110,6 +110,9 @@ break
 }
 
 switch opt {
+		case "R":
+			hardware.ExportTechnicalReport()
+			core.PauseEnter("")
 case "A":
 fmt.Println("\n  \033[36m[*] Consultando salud física y telemetría S.M.A.R.T. de unidades...\033[0m")
 psDisk := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +

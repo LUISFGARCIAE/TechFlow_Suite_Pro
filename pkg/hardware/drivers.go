@@ -84,7 +84,11 @@ out, _ := core.RunPowerShellCmd("$err = Get-PnpDevice | Where-Object { $_.Status
 fmt.Println(out)
 core.PauseEnter("")
 case "5":
-_ = exec.Command("devmgmt.msc").Start()
+fmt.Println("\n  \033[36m[*] Abriendo Administrador de dispositivos...\033[0m")
+if err := exec.Command("mmc.exe", "devmgmt.msc").Start(); err != nil {
+fmt.Printf("  \033[31m[!] Error al abrir devmgmt.msc: %v\033[0m\n", err)
+core.PauseEnter("")
+}
 }
 }
 }
