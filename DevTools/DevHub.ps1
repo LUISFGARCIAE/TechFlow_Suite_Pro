@@ -91,7 +91,14 @@ while ($true) {
     Write-Host "    [C] Compilar TechFlow_Pro.exe     (go build -ldflags=""-s -w"")" -ForegroundColor Cyan
     Write-Host "    [P] Generar Paquete ZIP Portable  (dist/TechFlow_v$currentVer`_Portable.zip)" -ForegroundColor Cyan
     Write-Host "    [G] Sincronizar con Git / GitHub  (git add + commit + push)" -ForegroundColor Cyan
-    Write-Host "    [R] Publicar Release en GitHub    (gh release upload v$currentVer)" -ForegroundColor Cyan
+    $ghCheck = gh release view "v$ver" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host " [!] El release v$ver no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
+        $notes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$ver (Go Edition)." }
+        gh release create "v$ver" "$zipPath" --title "TechFlow Suite Pro v$ver (Go Edition)" --notes "$notes"
+    } else {
+        gh release upload "v$ver" "$zipPath" --clobber
+    }
     Write-Host "    [A] PIPELINE MAESTRO TODO-EN-UNO  (Audit + Build + Zip + Push + Release)" -ForegroundColor Green
     Write-Host ""
     Write-Host "  🚀 EJECUCION:" -ForegroundColor Yellow
@@ -205,7 +212,14 @@ while ($true) {
             } else {
                 Push-Location $rootDir
                 if (Get-Command gh -ErrorAction SilentlyContinue) {
-                    gh release upload "v$currentVer" $zipFile --clobber
+    $ghCheck = gh release view "v$ver" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host " [!] El release v$ver no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
+        $notes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$ver (Go Edition)." }
+        gh release create "v$ver" "$zipPath" --title "TechFlow Suite Pro v$ver (Go Edition)" --notes "$notes"
+    } else {
+        gh release upload "v$ver" "$zipPath" --clobber
+    }
                     if ($LASTEXITCODE -eq 0) {
                         Write-Host "`n[✔] Release v$currentVer actualizada exitosamente en GitHub." -ForegroundColor Green
                     } else {
@@ -251,7 +265,14 @@ while ($true) {
             Write-Host "`n[4/4] Publicando en GitHub Releases..." -ForegroundColor Cyan
             if (Get-Command gh -ErrorAction SilentlyContinue) {
                 Push-Location $rootDir
-                gh release upload "v$currentVer" $zip --clobber
+    $ghCheck = gh release view "v$ver" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host " [!] El release v$ver no existe aún; creándolo automáticamente..." -ForegroundColor Yellow
+        $notes = if ($vData.changelog) { $vData.changelog } else { "Release automatizado de TechFlow Suite Pro v$ver (Go Edition)." }
+        gh release create "v$ver" "$zipPath" --title "TechFlow Suite Pro v$ver (Go Edition)" --notes "$notes"
+    } else {
+        gh release upload "v$ver" "$zipPath" --clobber
+    }
                 Pop-Location
             }
 
