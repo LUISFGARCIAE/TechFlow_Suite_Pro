@@ -1,4 +1,4 @@
-﻿package apps
+package apps
 
 import (
 	"archive/zip"
@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"techflow/pkg/core"
+	"time"
 )
 
 type AppItem struct {
@@ -86,7 +87,7 @@ var categories = []Category{
 		{Num: 53, Name: "Notepad++", ID: "Notepad++.Notepad++", Choco: "notepadplusplus"},
 		{Num: 54, Name: "WizTree", ID: "WizTree.WizTree", Choco: "wiztree"},
 	}},
-	{ID:  "4", Name: "💻 DESARROLLO", Apps: []AppItem{
+	{ID: "4", Name: "💻 DESARROLLO", Apps: []AppItem{
 		{Num: 61, Name: "VS Code", ID: "Microsoft.VisualStudioCode", Choco: "vscode"},
 		{Num: 62, Name: "Git", ID: "Git.Git", Choco: "git"},
 		{Num: 63, Name: "GitHub Desktop", ID: "GitHub.GitHubDesktop", Choco: "github-desktop"},
@@ -210,30 +211,116 @@ var categories = []Category{
 	}},
 }
 
-func InvokeSmartInstall(appID string, appName string, chocoID string) bool {
-	fmt.Printf("\n \033[36m[!] INSTALANDO: %s...\033[0m\n", appName)
-	fmt.Println(" \033[32m[+] Intentando con winget...\033[0m")
+func runSilentWithProgress(motor string, accion string, appName string, cmd *exec.Cmd) (bool, string) {
+	done := make(chan struct{})
+	var outBytes []byte
+	var runErr error
 
+	go func() {
+		outBytes, runErr = cmd.CombinedOutput()
+		close(done)
+	}()
+
+	frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+	pct := 5
+	tick := 0
+	ticker := time.NewTicker(140 * time.Millisecond)
+	defer ticker.Stop()
+
+loop:
+	for {
+		select {
+		case <-done:
+			break loop
+		case <-ticker.C:
+			if pct < 92 {
+				if pct < 50 {
+					pct += 3
+				} else if pct < 80 {
+					pct += 2
+				} else {
+					pct++
+				}
+			}
+			filled := pct / 5
+			if filled > 20 {
+				filled = 20
+			}
+			bar := strings.Repeat("█", filled) + strings.Repeat("░", 20-filled)
+			spin := frames[tick%len(frames)]
+			tick++
+			fmt.Printf("\r  \033[36m%s\033[0m [\033[33m%-6s\033[0m] %s \033[1m%-24s\033[0m [\033[32m%s\033[0m] %3d%%",
+				spin, motor, accion, truncateLabel(appName, 24), bar, pct)
+		}
+	}
+
+	// Completar barra al 100% y limpiar línea
+	fullBar := strings.Repeat("█", 20)
+	fmt.Printf("\r  \033[32m✔\033[0m [\033[33m%-6s\033[0m] %s \033[1m%-24s\033[0m [\033[32m%s\033[0m] 100%%\r\033[K",
+		motor, accion, truncateLabel(appName, 24), fullBar)
+
+	return runErr == nil, string(outBytes)
+}
+
+func truncateLabel(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max-3]) + "..."
+}
+
+func extractShortReason(raw string) string {
+	lines := strings.Split(raw, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		clean := strings.TrimSpace(strings.ReplaceAll(lines[i], "\r", ""))
+		if clean == "" || strings.HasPrefix(clean, "-") || strings.HasPrefix(clean, "\\") || strings.HasPrefix(clean, "|") || strings.HasPrefix(clean, "/") {
+			continue
+		}
+		if len(clean) > 54 {
+			return clean[:51] + "..."
+		}
+		return clean
+	}
+	return "No disponible en repositorio o requiere cierre de app"
+}
+
+func printStatusBox(appName string, status string, detail string, colorCode string, icon string) {
+	title := truncateLabel(appName, 36)
+	det := truncateLabel(detail, 54)
+	fmt.Printf("  \033[%sm╔════════════════════════════════════════════════════════════╗\033[0m\n", colorCode)
+	fmt.Printf("  \033[%sm║\033[0m %s \033[1m%-36s\033[0m \033[%sm%-18s\033[0m \033[%sm║\033[0m\n", colorCode, icon, title, colorCode, status, colorCode)
+	fmt.Printf("  \033[%sm║\033[0m   \033[90m%-56s\033[0m \033[%sm║\033[0m\n", colorCode, det, colorCode)
+	fmt.Printf("  \033[%sm╚════════════════════════════════════════════════════════════╝\033[0m\n", colorCode)
+}
+
+func InvokeSmartInstall(appID string, appName string, chocoID string) bool {
+	fmt.Println()
 	cmdWinget := exec.Command("winget", "install", "--id", appID, "--exact", "--accept-package-agreements", "--accept-source-agreements", "--silent")
-	cmdWinget.Stdout = os.Stdout
-	cmdWinget.Stderr = os.Stderr
-	if err := cmdWinget.Run(); err == nil {
-		fmt.Printf(" \033[32m[✔] %s instalado correctamente con Winget.\033[0m\n", appName)
+	ok, outW := runSilentWithProgress("Winget", "Instalando", appName, cmdWinget)
+
+	lowOut := strings.ToLower(outW)
+	if strings.Contains(lowOut, "already installed") || strings.Contains(lowOut, "no available upgrade") || strings.Contains(lowOut, "no applicable update") {
+		printStatusBox(appName, "● YA INSTALADO", "El paquete ya cuenta con su version mas reciente", "36", "ℹ️")
+		return true
+	}
+	if ok {
+		printStatusBox(appName, "✔ INSTALADO", "Instalacion completada correctamente via Winget", "32", "✅")
 		return true
 	}
 
 	if chocoID != "" {
-		fmt.Printf(" \033[33m[+] Intentando con Chocolatey: %s...\033[0m\n", chocoID)
 		cmdChoco := exec.Command("choco", "install", chocoID, "-y", "--no-progress")
-		cmdChoco.Stdout = os.Stdout
-		cmdChoco.Stderr = os.Stderr
-		if err := cmdChoco.Run(); err == nil {
-			fmt.Printf(" \033[32m[✔] %s instalado correctamente con Chocolatey.\033[0m\n", appName)
+		okC, outC := runSilentWithProgress("Choco", "Instalando", appName, cmdChoco)
+		if okC {
+			printStatusBox(appName, "✔ INSTALADO", "Instalacion completada via Chocolatey (respaldo)", "32", "✅")
 			return true
 		}
+		printStatusBox(appName, "✖ FALLO", extractShortReason(outC), "31", "❌")
+		return false
 	}
 
-	fmt.Printf(" \033[31m[✘] Fallo la instalacion de %s.\033[0m\n", appName)
+	printStatusBox(appName, "✖ FALLO", extractShortReason(outW), "31", "❌")
 	return false
 }
 
@@ -406,56 +493,56 @@ func invokeUninstallMenu() {
 }
 
 func showCategoryApps(cat Category) {
-validOpts := []string{"TODO", "X"}
-for _, app := range cat.Apps {
-validOpts = append(validOpts, strconv.Itoa(app.Num))
-}
+	validOpts := []string{"TODO", "X"}
+	for _, app := range cat.Apps {
+		validOpts = append(validOpts, strconv.Itoa(app.Num))
+	}
 
-for {
-core.ShowBanner()
-fmt.Printf("\n \033[36m📂 %s (%d aplicaciones)\033[0m\n", cat.Name, len(cat.Apps))
-fmt.Println(" ═══════════════════════════════════════════════════════════════════")
+	for {
+		core.ShowBanner()
+		fmt.Printf("\n \033[36m📂 %s (%d aplicaciones)\033[0m\n", cat.Name, len(cat.Apps))
+		fmt.Println(" ═══════════════════════════════════════════════════════════════════")
 
-for i := 0; i < len(cat.Apps); i += 2 {
-line := fmt.Sprintf("   [%3d] %-28s", cat.Apps[i].Num, cat.Apps[i].Name)
-if i+1 < len(cat.Apps) {
-line += fmt.Sprintf("   [%3d] %-28s", cat.Apps[i+1].Num, cat.Apps[i+1].Name)
-}
-fmt.Println(line)
-}
+		for i := 0; i < len(cat.Apps); i += 2 {
+			line := fmt.Sprintf("   [%3d] %-28s", cat.Apps[i].Num, cat.Apps[i].Name)
+			if i+1 < len(cat.Apps) {
+				line += fmt.Sprintf("   [%3d] %-28s", cat.Apps[i+1].Num, cat.Apps[i+1].Name)
+			}
+			fmt.Println(line)
+		}
 
-fmt.Println("\n ═══════════════════════════════════════════════════════════════════")
-fmt.Println(" \033[33m💡 Escribe el numero de la app, 'TODO' para todas, o 'X' para volver\033[0m")
+		fmt.Println("\n ═══════════════════════════════════════════════════════════════════")
+		fmt.Println(" \033[33m💡 Escribe el numero de la app, 'TODO' para todas, o 'X' para volver\033[0m")
 
-input := strings.TrimSpace(core.ReadMenuOption("\n > SELECCIONE:", validOpts, ""))
-if strings.ToUpper(input) == "X" {
-return
-}
-if input == "" {
-continue
-}
+		input := strings.TrimSpace(core.ReadMenuOption("\n > SELECCIONE:", validOpts, ""))
+		if strings.ToUpper(input) == "X" {
+			return
+		}
+		if input == "" {
+			continue
+		}
 
-if strings.ToUpper(input) == "TODO" {
-for _, app := range cat.Apps {
-InvokeSmartInstall(app.ID, app.Name, app.Choco)
-}
-core.PauseEnter("")
-return
-}
+		if strings.ToUpper(input) == "TODO" {
+			for _, app := range cat.Apps {
+				InvokeSmartInstall(app.ID, app.Name, app.Choco)
+			}
+			core.PauseEnter("")
+			return
+		}
 
-num, err := strconv.Atoi(input)
-if err == nil {
-for _, app := range cat.Apps {
-if app.Num == num {
-InvokeSmartInstall(app.ID, app.Name, app.Choco)
-core.PauseEnter("")
-return
-}
-}
-}
-fmt.Println(" \033[31m[!] Opcion no valida.\033[0m")
-core.PauseEnter("")
-}
+		num, err := strconv.Atoi(input)
+		if err == nil {
+			for _, app := range cat.Apps {
+				if app.Num == num {
+					InvokeSmartInstall(app.ID, app.Name, app.Choco)
+					core.PauseEnter("")
+					return
+				}
+			}
+		}
+		fmt.Println(" \033[31m[!] Opcion no valida.\033[0m")
+		core.PauseEnter("")
+	}
 }
 
 func runPresetProfile(perfil string) {
@@ -517,22 +604,22 @@ func InvokeKitPostFormat() {
 		fmt.Println("\n \033[32m📦 KIT POST FORMAT - INSTALACION INTELIGENTE\033[0m")
 		fmt.Println(" \033[90m═══════════════════════════════════════════════════════════════════\033[0m")
 
-menuLineas := []string{
-"  \033[36m[01]\033[0m 🌐 NAVEGADORES                 \033[36m[02]\033[0m 💬 COMUNICACIÓN",
-"  \033[36m[03]\033[0m 🛠️ UTILIDADES                  \033[36m[04]\033[0m 💻 DESARROLLO",
-"  \033[36m[05]\033[0m 🎬 MULTIMEDIA                  \033[36m[06]\033[0m 📄 OFIMÁTICA",
-"  \033[36m[07]\033[0m 🌐 REDES Y TERMINAL            \033[36m[08]\033[0m 🎮 JUEGOS",
-"  \033[36m[09]\033[0m 🖥️ VIRTUALIZACIÓN              \033[36m[10]\033[0m 💾 RESPALDOS",
-"  \033[36m[11]\033[0m 🔒 VPN                         \033[36m[12]\033[0m 📊 MONITOR",
-"  \033[36m[13]\033[0m 📝 NOTAS                       \033[36m[14]\033[0m ⚡ UTILIDADES AVANZADAS",
-"  \033[36m[15]\033[0m 📦 CLIENTES                    \033[36m[16]\033[0m 🧹 LIMPIEZA",
-"  \033[36m[17]\033[0m 🎨 PERSONALIZACIÓN             \033[36m[18]\033[0m 🤖 INTELIGENCIA ARTIFICIAL",
-"  \033[36m[19]\033[0m 🔐 SEGURIDAD AVANZADA          \033[36m[20]\033[0m 📈 DATA SCIENCE",
-"  \033[36m[21]\033[0m 🎥 MEDIA SERVER                \033[36m[22]\033[0m 🔧 HERRAMIENTAS SISTEMA",
-}
-for _, m := range menuLineas {
-fmt.Println(m)
-}
+		menuLineas := []string{
+			"  \033[36m[01]\033[0m 🌐 NAVEGADORES                 \033[36m[02]\033[0m 💬 COMUNICACIÓN",
+			"  \033[36m[03]\033[0m 🛠️ UTILIDADES                  \033[36m[04]\033[0m 💻 DESARROLLO",
+			"  \033[36m[05]\033[0m 🎬 MULTIMEDIA                  \033[36m[06]\033[0m 📄 OFIMÁTICA",
+			"  \033[36m[07]\033[0m 🌐 REDES Y TERMINAL            \033[36m[08]\033[0m 🎮 JUEGOS",
+			"  \033[36m[09]\033[0m 🖥️ VIRTUALIZACIÓN              \033[36m[10]\033[0m 💾 RESPALDOS",
+			"  \033[36m[11]\033[0m 🔒 VPN                         \033[36m[12]\033[0m 📊 MONITOR",
+			"  \033[36m[13]\033[0m 📝 NOTAS                       \033[36m[14]\033[0m ⚡ UTILIDADES AVANZADAS",
+			"  \033[36m[15]\033[0m 📦 CLIENTES                    \033[36m[16]\033[0m 🧹 LIMPIEZA",
+			"  \033[36m[17]\033[0m 🎨 PERSONALIZACIÓN             \033[36m[18]\033[0m 🤖 INTELIGENCIA ARTIFICIAL",
+			"  \033[36m[19]\033[0m 🔐 SEGURIDAD AVANZADA          \033[36m[20]\033[0m 📈 DATA SCIENCE",
+			"  \033[36m[21]\033[0m 🎥 MEDIA SERVER                \033[36m[22]\033[0m 🔧 HERRAMIENTAS SISTEMA",
+		}
+		for _, m := range menuLineas {
+			fmt.Println(m)
+		}
 
 		fmt.Println("\n \033[90m═══════════════════════════════════════════════════════════════════\033[0m")
 		fmt.Println(" 🎮 [P] PERFILES PREDEFINIDOS (Gaming, Basico, Dev, Ofimatica)")
@@ -546,12 +633,12 @@ fmt.Println(m)
 		fmt.Println(" \033[31m❌ [X] VOLVER AL MENÚ PRINCIPAL\033[0m")
 
 		validOpts := []string{"P", "U", "R", "0", "B", "M", "X"}
-for _, cat := range categories {
-validOpts = append(validOpts, cat.ID)
-if len(cat.ID) == 1 {
-validOpts = append(validOpts, "0"+cat.ID)
-}
-}
+		for _, cat := range categories {
+			validOpts = append(validOpts, cat.ID)
+			if len(cat.ID) == 1 {
+				validOpts = append(validOpts, "0"+cat.ID)
+			}
+		}
 
 		opt := core.ReadMenuOption("\n > SELECCIONE (categoria 1-22, P, U, R, 0, B, M, X):", validOpts, "")
 		if opt == "X" {
@@ -585,10 +672,17 @@ foreach($b in $bloat){ Get-AppxPackage $b | Remove-AppxPackage -ErrorAction Sile
 				runPresetProfile(p)
 			}
 		case "U":
-			cmd := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			_ = cmd.Run()
+			fmt.Println()
+			cmdUp := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements", "--silent")
+			okUp, outUp := runSilentWithProgress("Winget", "Actualizando", "Todas las aplicaciones", cmdUp)
+			lowUp := strings.ToLower(outUp)
+			if strings.Contains(lowUp, "no applicable update") || strings.Contains(lowUp, "no available upgrade") {
+				printStatusBox("Actualizacion Global", "● TODO AL DIA", "No hay actualizaciones pendientes en el sistema", "36", "ℹ️")
+			} else if okUp {
+				printStatusBox("Actualizacion Global", "✔ COMPLETADO", "Aplicaciones actualizadas correctamente via Winget", "32", "✅")
+			} else {
+				printStatusBox("Actualizacion Global", "✖ CON AVISOS", extractShortReason(outUp), "33", "⚠️")
+			}
 			core.PauseEnter("")
 		case "R":
 			invokeUninstallMenu()
@@ -612,16 +706,16 @@ foreach($b in $bloat){ Get-AppxPackage $b | Remove-AppxPackage -ErrorAction Sile
 				installAutoApp(appName)
 			}
 		default:
-normOpt := strings.TrimSpace(opt)
-if normOpt != "0" {
-normOpt = strings.TrimLeft(normOpt, "0")
-}
-for _, cat := range categories {
-if cat.ID == normOpt {
-showCategoryApps(cat)
-break
-}
-}
+			normOpt := strings.TrimSpace(opt)
+			if normOpt != "0" {
+				normOpt = strings.TrimLeft(normOpt, "0")
+			}
+			for _, cat := range categories {
+				if cat.ID == normOpt {
+					showCategoryApps(cat)
+					break
+				}
+			}
 		}
 	}
 }
@@ -635,7 +729,7 @@ func InvokeWingetMenu() {
 		fmt.Println(" \033[36m 🔍 [S] WINGET: BUSCAR PAQUETE              🔍 [F] CHOCO: BUSCAR PAQUETE\033[0m")
 		fmt.Println(" \033[36m 📥 [G] WINGET: INSTALAR POR ID EXACTO      🍫 [H] CHOCO: INSTALAR CHOCOLATEY\033[0m")
 		fmt.Println(" \033[36m 🔧 [C] WINGET: REPARAR CLIENTE\033[0m")
-                fmt.Println(" \033[36m 📄 [L] WINGET: EXPORTAR LISTA INSTALADA (.TXT)\033[0m")
+		fmt.Println(" \033[36m 📄 [L] WINGET: EXPORTAR LISTA INSTALADA (.TXT)\033[0m")
 		fmt.Println(" \033[36m 📥 [I] WINGET: IMPORTAR LISTA (.TXT)\033[0m")
 		fmt.Println("\n \033[90m⌨️ CONTROL\033[0m")
 		fmt.Println(" \033[31m-------------------\033[0m")
@@ -649,9 +743,9 @@ func InvokeWingetMenu() {
 		switch opt {
 		case "A":
 			if core.ReadMenuOption("\n ¿Actualizar TODOS los paquetes con Winget? (S/N):", []string{"S", "N"}, "N") != "S" {
-                                continue
-                        }
-                        cmd := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
+				continue
+			}
+			cmd := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			_ = cmd.Run()
@@ -671,17 +765,17 @@ func InvokeWingetMenu() {
 				_ = cmd.Run()
 			}
 			core.PauseEnter("")
-		                case "L":
-                        fmt.Println("\n \033[36m[*] Exportando lista de programas instalados (winget list)...\033[0m")
-                        psExport := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
-                                "$desk = [Environment]::GetFolderPath('Desktop'); " +
-                                "$file = Join-Path $desk ('Programas_Instalados_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
-                                "winget list --accept-source-agreements | Out-File -FilePath $file -Encoding UTF8; " +
-                                "Write-Output (' [✔] Lista exportada en: ' + $file)"
-                        out, _ := core.RunPowerShellCmd(psExport)
-                        fmt.Println(out)
-                        core.PauseEnter("")
-                case "G":
+		case "L":
+			fmt.Println("\n \033[36m[*] Exportando lista de programas instalados (winget list)...\033[0m")
+			psExport := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+				"$desk = [Environment]::GetFolderPath('Desktop'); " +
+				"$file = Join-Path $desk ('Programas_Instalados_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
+				"winget list --accept-source-agreements | Out-File -FilePath $file -Encoding UTF8; " +
+				"Write-Output (' [✔] Lista exportada en: ' + $file)"
+			out, _ := core.RunPowerShellCmd(psExport)
+			fmt.Println(out)
+			core.PauseEnter("")
+		case "G":
 			pkgID := core.ReadMenuOption("\n Ingrese ID exacto del paquete:", nil, "")
 			if pkgID != "" {
 				InvokeSmartInstall(pkgID, pkgID, "")
@@ -717,4 +811,3 @@ func InvokeWingetMenu() {
 		}
 	}
 }
-

@@ -33,3 +33,7 @@ FTP_Downloads/
 # Archivos privados y artefactos locales (DevHub)
 DevTools/SIGN_CONFIG.json
 DevTools/*.pfx
+
+Certificados/
+Certificados/**
+*.exe~
