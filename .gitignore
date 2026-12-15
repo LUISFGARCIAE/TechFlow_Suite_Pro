@@ -21,3 +21,15 @@ demo_tour.ps1
 DevTools/
 
 pkg/devtools/devhub.go
+
+# Credenciales privadas FTP de comunidad
+DevTools/FTP_CONFIG.json
+
+# Archivos privados de desarrollador (NO subir a GitHub)
+DevTools/FTP_CONFIG.json
+DevTools/*.bak
+FTP_Downloads/
+
+# Archivos privados y artefactos locales (DevHub)
+DevTools/SIGN_CONFIG.json
+DevTools/*.pfx
