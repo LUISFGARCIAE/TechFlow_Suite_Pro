@@ -720,94 +720,105 @@ foreach($b in $bloat){ Get-AppxPackage $b | Remove-AppxPackage -ErrorAction Sile
 	}
 }
 
+func runInteractiveCmd(name string, args ...string) {
+cmd := exec.Command(name, args...)
+cmd.Stdout = os.Stdout
+cmd.Stderr = os.Stderr
+cmd.Stdin = os.Stdin
+if err := cmd.Run(); err != nil {
+fmt.Printf("\n \033[31m[!] Error ejecutando '%s %s': %v\033[0m\n", name, strings.Join(args, " "), err)
+}
+}
+
 func InvokeWingetMenu() {
-	for {
-		core.ShowBanner()
-		fmt.Println("\n \033[36m📦 GESTION DE PAQUETES (WINGET & CHOCOLATEY)\033[0m")
-		fmt.Println(" \033[36m 🔄 [A] WINGET: ACTUALIZAR TODO             🍫 [D] CHOCO: ACTUALIZAR TODO\033[0m")
-		fmt.Println(" \033[36m 📋 [B] WINGET: LISTAR DISPONIBLES          📋 [E] CHOCO: LISTAR DISPONIBLES\033[0m")
-		fmt.Println(" \033[36m 🔍 [S] WINGET: BUSCAR PAQUETE              🔍 [F] CHOCO: BUSCAR PAQUETE\033[0m")
-		fmt.Println(" \033[36m 📥 [G] WINGET: INSTALAR POR ID EXACTO      🍫 [H] CHOCO: INSTALAR CHOCOLATEY\033[0m")
-		fmt.Println(" \033[36m 🔧 [C] WINGET: REPARAR CLIENTE\033[0m")
-		fmt.Println(" \033[36m 📄 [L] WINGET: EXPORTAR LISTA INSTALADA (.TXT)\033[0m")
-		fmt.Println(" \033[36m 📥 [I] WINGET: IMPORTAR LISTA (.TXT)\033[0m")
-		fmt.Println("\n \033[90m⌨️ CONTROL\033[0m")
-		fmt.Println(" \033[31m-------------------\033[0m")
-		fmt.Println(" \033[31m[X] VOLVER\033[0m")
+for {
+core.ShowBanner()
+fmt.Println("\n \033[36m📦 GESTION DE PAQUETES (WINGET & CHOCOLATEY)\033[0m")
+fmt.Println(" \033[36m 🔄 [A] WINGET: ACTUALIZAR TODO             🍫 [D] CHOCO: ACTUALIZAR TODO\033[0m")
+fmt.Println(" \033[36m 📋 [B] WINGET: LISTAR DISPONIBLES          📋 [E] CHOCO: LISTAR DISPONIBLES\033[0m")
+fmt.Println(" \033[36m 🔍 [S] WINGET: BUSCAR PAQUETE              🔍 [F] CHOCO: BUSCAR PAQUETE\033[0m")
+fmt.Println(" \033[36m 📥 [G] WINGET: INSTALAR POR ID EXACTO      🍫 [H] CHOCO: INSTALAR CHOCOLATEY\033[0m")
+fmt.Println(" \033[36m 🔧 [C] WINGET: REPARAR CLIENTE / FUENTES\033[0m")
+fmt.Println(" \033[36m 📄 [L] WINGET: EXPORTAR LISTA INSTALADA (.TXT)\033[0m")
+fmt.Println(" \033[36m 📥 [I] WINGET: IMPORTAR LISTA (.TXT)\033[0m")
+fmt.Println("\n \033[90m⌨️ CONTROL\033[0m")
+fmt.Println(" \033[31m-------------------\033[0m")
+fmt.Println(" \033[31m[X] VOLVER\033[0m")
 
-		opt := core.ReadMenuOption("\n > SELECCIONE:", []string{"A", "B", "C", "L", "I", "S", "D", "E", "F", "G", "H", "X"}, "")
-		if opt == "X" {
-			break
-		}
+opt := core.ReadMenuOption("\n > SELECCIONE:", []string{"A", "B", "C", "L", "I", "S", "D", "E", "F", "G", "H", "X"}, "")
+if opt == "X" {
+break
+}
 
-		switch opt {
-		case "A":
-			if core.ReadMenuOption("\n ¿Actualizar TODOS los paquetes con Winget? (S/N):", []string{"S", "N"}, "N") != "S" {
-				continue
-			}
-			cmd := exec.Command("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			_ = cmd.Run()
-			core.PauseEnter("")
-		case "B":
-			cmd := exec.Command("winget", "upgrade")
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			_ = cmd.Run()
-			core.PauseEnter("")
-		case "S":
-			term := core.ReadMenuOption("\n Ingrese el nombre a buscar:", nil, "")
-			if term != "" {
-				cmd := exec.Command("winget", "search", term)
-				cmd.Stdout = os.Stdout
-				cmd.Stderr = os.Stderr
-				_ = cmd.Run()
-			}
-			core.PauseEnter("")
-		case "L":
-			fmt.Println("\n \033[36m[*] Exportando lista de programas instalados (winget list)...\033[0m")
-			psExport := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
-				"$desk = [Environment]::GetFolderPath('Desktop'); " +
-				"$file = Join-Path $desk ('Programas_Instalados_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
-				"winget list --accept-source-agreements | Out-File -FilePath $file -Encoding UTF8; " +
-				"Write-Output (' [✔] Lista exportada en: ' + $file)"
-			out, _ := core.RunPowerShellCmd(psExport)
-			fmt.Println(out)
-			core.PauseEnter("")
-		case "G":
-			pkgID := core.ReadMenuOption("\n Ingrese ID exacto del paquete:", nil, "")
-			if pkgID != "" {
-				InvokeSmartInstall(pkgID, pkgID, "")
-			}
-			core.PauseEnter("")
-		case "D":
-			cmd := exec.Command("choco", "upgrade", "all", "-y", "--no-progress")
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			_ = cmd.Run()
-			core.PauseEnter("")
-		case "E":
-			cmd := exec.Command("choco", "outdated")
-			cmd.Stdout = os.Stdout
-			cmd.Stderr = os.Stderr
-			_ = cmd.Run()
-			core.PauseEnter("")
-		case "F":
-			term := core.ReadMenuOption("\n Nombre del programa a buscar en Chocolatey:", nil, "")
-			if term != "" {
-				cmd := exec.Command("choco", "search", term, "--limit-output")
-				cmd.Stdout = os.Stdout
-				cmd.Stderr = os.Stderr
-				_ = cmd.Run()
-			}
-			core.PauseEnter("")
-		case "H":
-			core.RunPowerShellCmd("Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))")
-			core.PauseEnter("")
-		case "C":
-			core.RunPowerShellCmd("Repair-WinGetPackageManager -AllUsers -ErrorAction SilentlyContinue")
-			core.PauseEnter("")
-		}
-	}
+switch opt {
+case "A":
+if core.ReadMenuOption("\n ¿Actualizar TODOS los paquetes con Winget? (S/N):", []string{"S", "N"}, "N") != "S" {
+continue
+}
+runInteractiveCmd("winget", "upgrade", "--all", "--accept-package-agreements", "--accept-source-agreements")
+core.PauseEnter("")
+case "B":
+fmt.Println("\n \033[36m[*] Buscando actualizaciones disponibles en Winget...\033[0m")
+runInteractiveCmd("winget", "upgrade", "--accept-source-agreements")
+core.PauseEnter("")
+case "S":
+term := core.ReadMenuOption("\n Ingrese el nombre a buscar:", nil, "")
+if term != "" {
+runInteractiveCmd("winget", "search", term, "--accept-source-agreements")
+}
+core.PauseEnter("")
+case "L":
+fmt.Println("\n \033[36m[*] Exportando lista de programas instalados (winget list)...\033[0m")
+psExport := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+"$desk = [Environment]::GetFolderPath('Desktop'); " +
+"$file = Join-Path $desk ('Programas_Instalados_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt'); " +
+"winget list --accept-source-agreements | Out-File -FilePath $file -Encoding UTF8; " +
+"Write-Output (' [✔] Lista exportada en: ' + $file)"
+out, err := core.RunPowerShellCmd(psExport)
+fmt.Println(out)
+if err != nil {
+fmt.Printf(" \033[31m[!] Error al exportar: %v\033[0m\n", err)
+}
+core.PauseEnter("")
+case "I":
+ImportAndInstallFromFile()
+core.PauseEnter("")
+case "G":
+pkgID := core.ReadMenuOption("\n Ingrese ID exacto del paquete:", nil, "")
+if pkgID != "" {
+InvokeSmartInstall(pkgID, pkgID, "")
+}
+core.PauseEnter("")
+case "D":
+runInteractiveCmd("choco", "upgrade", "all", "-y", "--no-progress")
+core.PauseEnter("")
+case "E":
+runInteractiveCmd("choco", "outdated")
+core.PauseEnter("")
+case "F":
+term := core.ReadMenuOption("\n Nombre del programa a buscar en Chocolatey:", nil, "")
+if term != "" {
+runInteractiveCmd("choco", "search", term, "--limit-output")
+}
+core.PauseEnter("")
+case "H":
+fmt.Println("\n \033[36m[*] Instalando Chocolatey...\033[0m")
+out, err := core.RunPowerShellCmd("Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))")
+if out != "" {
+fmt.Println(out)
+}
+if err != nil {
+fmt.Printf(" \033[31m[!] Error instalando Chocolatey: %v\033[0m\n", err)
+}
+core.PauseEnter("")
+case "C":
+fmt.Println("\n \033[36m[*] Reparando fuentes y cliente de Winget...\033[0m")
+runInteractiveCmd("winget", "source", "reset", "--force")
+runInteractiveCmd("winget", "source", "update")
+fmt.Println("\n \033[36m[*] Intentando Repair-WinGetPackageManager (si el modulo esta instalado)...\033[0m")
+out, _ := core.RunPowerShellCmd("if (Get-Command Repair-WinGetPackageManager -ErrorAction SilentlyContinue) { Repair-WinGetPackageManager -AllUsers -Force -Latest; Write-Output '[OK] Modulo ejecutado.' } else { Write-Output '[i] Modulo Microsoft.WinGet.Client no instalado; fuentes reseteadas correctamente.' }")
+fmt.Println(out)
+core.PauseEnter("")
+}
+}
 }
