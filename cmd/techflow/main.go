@@ -1,6 +1,8 @@
 ﻿package main
 
 import (
+	"os/exec"
+	"net"
 "fmt"
 "os"
 "os/user"
@@ -36,8 +38,61 @@ vistaStr = "VERTICAL"
 }
 userName := getUsername()
 
-fmt.Printf("\n \033[32m✅ SISTEMA OK | 👤 USUARIO %s | 🖥️ VISTA %s | ⏰ HORA: %s\033[0m\n", userName, vistaStr, horaActual)
-fmt.Println(" \033[90m-----------------------------------------------------------------------------\033[0m")
+_ = vistaStr
+_ = horaActual
+
+adminBadge := "\033[32m🛡️ ADMIN\033[0m"
+if !core.IsAdmin() {
+adminBadge = "\033[33m⚠ SIN ADMIN\033[0m"
+}
+
+hostName, errHost := os.Hostname()
+if errHost != nil || hostName == "" {
+hostName = "PC"
+}
+
+osLabel := "Win"
+if prodOut, errProd := exec.Command("reg", "query", `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`, "/v", "ProductName").Output(); errProd == nil {
+prodStr := string(prodOut)
+isServer := strings.Contains(prodStr, "Server")
+isLTSC := strings.Contains(prodStr, "LTSC") || strings.Contains(prodStr, "LTSB")
+
+if isServer {
+if strings.Contains(prodStr, "2025") {
+osLabel = "Srv2025"
+} else if strings.Contains(prodStr, "2022") {
+osLabel = "Srv2022"
+} else if strings.Contains(prodStr, "2019") {
+osLabel = "Srv2019"
+} else if strings.Contains(prodStr, "2016") {
+osLabel = "Srv2016"
+} else {
+osLabel = "WinSrv"
+}
+} else {
+verStr := ""
+if verOut, errVer := exec.Command("cmd", "/c", "ver").Output(); errVer == nil {
+verStr = string(verOut)
+}
+if strings.Contains(verStr, "10.0.22") || strings.Contains(verStr, "10.0.26") || strings.Contains(verStr, "10.0.28") {
+osLabel = "Win11"
+} else if strings.Contains(verStr, "10.0.") || strings.Contains(prodStr, "Windows 10") {
+osLabel = "Win10"
+}
+if isLTSC {
+osLabel += " LTSC"
+}
+}
+}
+
+netBadge := "\033[31m🌐 OFFLINE\033[0m"
+if conn, errNet := net.DialTimeout("tcp", "1.1.1.1:53", 700*time.Millisecond); errNet == nil {
+_ = conn.Close()
+netBadge = "\033[32m🌐 ONLINE\033[0m"
+}
+
+fmt.Printf("\n %s \033[90m|\033[0m \033[36m👤 %s\033[0m \033[90m|\033[0m \033[36m💻 %s\033[0m \033[90m|\033[0m \033[36m🖥️ %s\033[0m \033[90m|\033[0m %s\n", adminBadge, userName, osLabel, hostName, netBadge)
+fmt.Println(" \033[90m─────────────────────────────────────────────────────────────────────────────────\033[0m")
 
 if menuHorizontal {
 fmt.Println(" \033[32m   💾 [A]  BACKUP TOTAL             🧹 [E]  OPTIMIZAR TEMP           📦 [I]  KIT POST FORMAT\033[0m")
@@ -73,7 +128,7 @@ fmt.Println(" \033[32m   🎵 [Z] CENTRO DESCARGAS (yt-dlp)\033[0m")
 
 fmt.Println("\n \033[90m⚙️ CONFIGURACION Y VISTA\033[0m")
 fmt.Println(" \033[36m -----------------------------------------------------------------------------\033[0m")
-fmt.Println(" \033[36m   🔄 [R] REFRESCAR MENU            🖥️ [V] CAMBIAR VISTA (V)\033[0m")
+fmt.Println(" \033[36m   🔄 [R] REFRESCAR MENU            🖥️ [V] CAMBIAR VISTA\033[0m")
 fmt.Println(" \033[31m   ❌ [X] SALIR DEL SCRIPT\033[0m")
 }
 
@@ -282,6 +337,12 @@ os.Exit(0)
 }
 }
 }
+
+
+
+
+
+
 
 
 

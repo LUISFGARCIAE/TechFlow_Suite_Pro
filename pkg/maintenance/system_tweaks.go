@@ -1,82 +1,249 @@
-﻿package maintenance
+package maintenance
 
 import (
+	"time"
+	"strings"
+	"path/filepath"
+	"os/exec"
+	"os"
+	"bytes"
 "fmt"
 "techflow/pkg/core"
 )
 
-func InvokeDefenderControl() {
-validKeys := []string{"1", "2", "3", "4", "5", "6", "X"}
+func runDefenderPSWithBar(stageLabel string, psScript string) (string, time.Duration, error) {
+startTime := time.Now()
+cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript)
+var outBuf bytes.Buffer
+cmd.Stdout = &outBuf
+cmd.Stderr = &outBuf
+
+done := make(chan error, 1)
+go func() {
+done <- cmd.Run()
+}()
+
+frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+pct := 5
+tick := 0
+ticker := time.NewTicker(160 * time.Millisecond)
+defer ticker.Stop()
 
 for {
-core.ShowBanner()
-fmt.Println("\n  \033[44;37m 🛡️  WINDOWS DEFENDER TOTAL - SEGURIDAD Y FIRMAS \033[0m")
-fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
-fmt.Println("  \033[36m[1] ESTADO DE PROTECCIÓN       \033[0m - Tiempo real, firmas y último escaneo")
-fmt.Println("  \033[36m[2] ACTUALIZAR FIRMAS          \033[0m - Forzar Update-MpSignature ahora")
-fmt.Println("  \033[36m[3] ESCANEO RÁPIDO             \033[0m - Analizar zonas críticas del sistema")
-fmt.Println("  \033[36m[4] ESCANEO COMPLETO           \033[0m - Auditoría profunda de todas las unidades")
-fmt.Println("  \033[36m[5] AMENAZAS / CUARENTENA      \033[0m - Listar detecciones recientes de Defender")
-fmt.Println("  \033[36m[6] ABRIR SEGURIDAD WINDOWS    \033[0m - Lanzar panel gráfico (windowsdefender:)")
-fmt.Println("")
-fmt.Println("  \033[90m---------------------------------------------------------------------------\033[0m")
-fmt.Println("  \033[31m[X] VOLVER                     \033[0m - Regresar al Menú Principal")
-fmt.Println("  \033[36m═══════════════════════════════════════════════════════════════════════════\033[0m")
-
-opt := core.ReadMenuOption("\n  \033[32m> SELECCIONE:\033[0m", validKeys, "")
-if opt == "" {
-continue
+select {
+case err := <-done:
+elapsed := time.Since(startTime).Round(time.Second)
+fullBar := strings.Repeat("█", 20)
+statusIcon := "\033[32m✔\033[0m"
+if err != nil {
+statusIcon = "\033[33m!\033[0m"
 }
-if opt == "X" {
-break
+fmt.Printf("\r  %s [\033[34mDefender\033[0m] %-26s [\033[32m%s\033[0m] 100%%\r\033[K\n", statusIcon, "Proceso finalizado", fullBar)
+return outBuf.String(), elapsed, err
+case <-ticker.C:
+if pct < 92 {
+if pct < 45 {
+pct += 3
+} else if pct < 75 {
+pct += 2
+} else {
+pct++
+}
+}
+filled := pct / 5
+if filled > 20 {
+filled = 20
+}
+bar := strings.Repeat("█", filled) + strings.Repeat("░", 20-filled)
+fmt.Printf("\r  \033[36m%s\033[0m [\033[34mDefender\033[0m] %-26s [\033[32m%s\033[0m] %3d%%",
+frames[tick%len(frames)], stageLabel, bar, pct)
+tick++
+}
+}
 }
 
-switch opt {
+func printDefenderSummary(title string, elapsed time.Duration, ok bool, extraLine string) {
+borderColor := "32"
+icon := "✅"
+if !ok {
+borderColor = "33"
+icon = "⚠"
+}
+fmt.Printf("\n  \033[%sm╔════════════════════════════════════════════════════════════╗\033[0m\n", borderColor)
+fmt.Printf("  \033[%sm║\033[0m  %s \033[1m%-52s\033[0m \033[%sm║\033[0m\n", borderColor, icon, title, borderColor)
+fmt.Printf("  \033[%sm╠════════════════════════════════════════════════════════════╣\033[0m\n", borderColor)
+fmt.Printf("  \033[%sm║\033[0m  ⏱  Tiempo   : \033[36m%-41s\033[0m \033[%sm║\033[0m\n", borderColor, elapsed.String(), borderColor)
+if extraLine != "" {
+fmt.Printf("  \033[%sm║\033[0m  📋 Detalle  : %-41s \033[%sm║\033[0m\n", borderColor, extraLine, borderColor)
+}
+fmt.Printf("  \033[%sm╚════════════════════════════════════════════════════════════╝\033[0m\n", borderColor)
+}
+
+func manageDefenderExclusions() {
+exePath, err := os.Executable()
+exeDir := ""
+exeName := "TechFlow_Pro.exe"
+if err == nil {
+if realExe, errSym := filepath.EvalSymlinks(exePath); errSym == nil {
+exePath = realExe
+}
+exeDir = filepath.Dir(exePath)
+exeName = filepath.Base(exePath)
+}
+
+for {
+fmt.Print("\033[H\033[2J")
+		core.ShowBanner()
+		fmt.Println("  \033[36m╔════════════════════════════════════════════════════════════╗\033[0m")
+fmt.Println("  \033[36m║\033[0m  🧩 \033[1mGESTIÓN DE EXCLUSIONES (WINDOWS DEFENDER)\033[0m             \033[36m║\033[0m")
+fmt.Println("  \033[36m╚════════════════════════════════════════════════════════════╝\033[0m")
+fmt.Println("  \033[32m[1]\033[0m LISTAR EXCLUSIONES ACTUALES (auditoría)")
+fmt.Println("  \033[36m[2]\033[0m AGREGAR EXCLUSIÓN DE TECHFLOW (carpeta + proceso)")
+fmt.Println("  \033[33m[3]\033[0m QUITAR EXCLUSIÓN DE TECHFLOW")
+fmt.Println("  \033[90m[X]\033[0m VOLVER")
+
+op := core.ReadMenuOption("\n > SELECCIONE:", []string{"1", "2", "3", "X"}, "X")
+switch op {
+case "X":
+return
 case "1":
-fmt.Println("\n  \033[36m[*] Consultando estado real de Microsoft Defender...\033[0m")
-psStatus := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
-"$st = Get-MpComputerStatus -ErrorAction SilentlyContinue; " +
-"if (-not $st) { Write-Output '  [AVISO] No se pudo consultar Get-MpComputerStatus (posible antivirus de terceros o servicio detenido).'; return }; " +
-"$av = if ($st.AntivirusEnabled) { 'ACTIVO' } else { 'DESACTIVADO' }; " +
-"$rt = if ($st.RealTimeProtectionEnabled) { 'ACTIVO' } else { 'DESACTIVADO' }; " +
-"Write-Output \"  [ANTIVIRUS]         $av\"; " +
-"Write-Output \"  [TIEMPO REAL]       $rt\"; " +
-"Write-Output \"  [VERSION FIRMAS]    $($st.AntivirusSignatureVersion) (Actualizado: $($st.AntivirusSignatureLastUpdated))\"; " +
-"Write-Output \"  [ÚLTIMO RÁPIDO]     $($st.QuickScanEndTime)\"; " +
-"Write-Output \"  [ÚLTIMO COMPLETO]   $($st.FullScanEndTime)\""
-out, _ := core.RunPowerShellCmd(psStatus)
+fmt.Println("\n  \033[36m[*] Consultando exclusiones configuradas en Defender...\033[0m")
+out, _ := core.RunPowerShellCmd("$p = Get-MpPreference; '--- RUTAS ---'; if ($p.ExclusionPath) { $p.ExclusionPath } else { '(ninguna)' }; ''; '--- PROCESOS ---'; if ($p.ExclusionProcess) { $p.ExclusionProcess } else { '(ninguno)' }; ''; '--- EXTENSIONES ---'; if ($p.ExclusionExtension) { $p.ExclusionExtension } else { '(ninguna)' }")
 fmt.Println(out)
 core.PauseEnter("")
 case "2":
-fmt.Println("\n  \033[33m[+] Actualizando firmas de Microsoft Defender...\033[0m")
-out, _ := core.RunPowerShellCmd("Update-MpSignature -ErrorAction Stop; Write-Output '  [✔] Firmas actualizadas correctamente.'")
-fmt.Println(out)
+if !core.IsAdmin() {
+fmt.Println("  \033[31m[!] Se requieren permisos de Administrador.\033[0m")
 core.PauseEnter("")
-case "3":
-fmt.Println("\n  \033[33m[+] Ejecutando escaneo rápido de Defender...\033[0m")
-out, _ := core.RunPowerShellCmd("Start-MpScan -ScanType QuickScan; Write-Output '  [✔] Escaneo rápido finalizado.'")
-fmt.Println(out)
+continue
+}
+if exeDir == "" {
+fmt.Println("  \033[31m[!] No se pudo resolver la ruta del ejecutable.\033[0m")
 core.PauseEnter("")
-case "4":
-confirm := core.ReadMenuOption("\n  El escaneo completo puede tardar bastante. ¿Continuar? (S/N):", []string{"S", "N"}, "N")
-if confirm == "S" {
-fmt.Println("\n  \033[33m[+] Ejecutando escaneo completo de Defender...\033[0m")
-out, _ := core.RunPowerShellCmd("Start-MpScan -ScanType FullScan; Write-Output '  [✔] Escaneo completo finalizado.'")
-fmt.Println(out)
+continue
+}
+psCmd := "Add-MpPreference -ExclusionPath '" + strings.ReplaceAll(exeDir, "'", "''") + "' -ErrorAction Stop; Add-MpPreference -ExclusionProcess '" + strings.ReplaceAll(exeName, "'", "''") + "' -ErrorAction Stop"
+_, err := core.RunPowerShellCmd(psCmd)
+if err != nil {
+fmt.Printf("  \033[31m[!] Error agregando exclusión: %v\033[0m\n", err)
+} else {
+fmt.Printf("  \033[32m[✔] Exclusión agregada para:\033[0m\n      • Ruta: %s\n      • Proceso: %s\n", exeDir, exeName)
 }
 core.PauseEnter("")
-case "5":
-fmt.Println("\n  \033[36m[*] Consultando historial de amenazas detectadas...\033[0m")
-psThreats := "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
-"$th = @(Get-MpThreatDetection -ErrorAction SilentlyContinue); " +
-"if ($th.Count -eq 0) { Write-Output '  [✔] No se registran amenazas ni elementos en cuarentena.' } " +
-"else { $th | Select-Object -First 10 InitialDetectionTime, ThreatID, ProcessName, Resources | Format-Table -AutoSize }"
-out, _ := core.RunPowerShellCmd(psThreats)
+case "3":
+if !core.IsAdmin() {
+fmt.Println("  \033[31m[!] Se requieren permisos de Administrador.\033[0m")
+core.PauseEnter("")
+continue
+}
+psCmd := "Remove-MpPreference -ExclusionPath '" + strings.ReplaceAll(exeDir, "'", "''") + "' -ErrorAction SilentlyContinue; Remove-MpPreference -ExclusionProcess '" + strings.ReplaceAll(exeName, "'", "''") + "' -ErrorAction SilentlyContinue"
+_, _ = core.RunPowerShellCmd(psCmd)
+fmt.Println("  \033[32m[✔] Exclusión de TechFlow eliminada (si existía).\033[0m")
+core.PauseEnter("")
+}
+}
+}
+
+func InvokeDefenderControl() {
+for {
+fmt.Print("\033[H\033[2J")
+		core.ShowBanner()
+		fmt.Println("  \033[44;37m 🛡️  WINDOWS DEFENDER TOTAL — CONTROL & AUDITORÍA \033[0m")
+fmt.Println("  \033[32m[1]\033[0m ESTADO COMPLETO Y MÉTRICAS")
+fmt.Println("  \033[36m[2]\033[0m ACTUALIZAR FIRMAS DE VIRUS")
+fmt.Println("  \033[36m[3]\033[0m ESCANEO RÁPIDO")
+fmt.Println("  \033[33m[4]\033[0m ESCANEO COMPLETO DEL SISTEMA")
+fmt.Println("  \033[36m[5]\033[0m ESCANEO PERSONALIZADO (carpeta / USB)")
+fmt.Println("  \033[31m[6]\033[0m ESCANEO SIN CONEXIÓN (Offline / reinicia PC)")
+fmt.Println("  \033[36m[7]\033[0m AMENAZAS / CUARENTENA")
+fmt.Println("  \033[36m[8]\033[0m EXCLUSIONES (auditar / TechFlow manual)")
+fmt.Println("  \033[33m[9]\033[0m REPARAR SERVICIOS Y POLÍTICAS DE DEFENDER")
+fmt.Println("  \033[36m[A]\033[0m ABRIR SEGURIDAD DE WINDOWS")
+fmt.Println("  \033[90m[X]\033[0m VOLVER")
+
+op := core.ReadMenuOption("\n > SELECCIONE:", []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "X"}, "X")
+switch op {
+case "X":
+return
+case "1":
+fmt.Println("\n  \033[36m[*] Consultando estado real de Microsoft Defender...\033[0m")
+out, _ := core.RunPowerShellCmd("$s = Get-MpComputerStatus; $p = Get-MpPreference; $exc = @($p.ExclusionPath).Count + @($p.ExclusionProcess).Count; [PSCustomObject]@{ TiempoReal = $s.RealTimeProtectionEnabled; AntivirusActivo = $s.AntivirusEnabled; Antispyware = $s.AntispywareEnabled; VersionFirmas = $s.AntivirusSignatureVersion; UltimaActualizacion = $s.AntivirusSignatureLastUpdated; VersionMotor = $s.AMEngineVersion; ExclusionesActivas = $exc } | Format-List")
 fmt.Println(out)
 core.PauseEnter("")
+case "2":
+fmt.Println()
+_, elapsed, err := runDefenderPSWithBar("Actualizando firmas...", "Update-MpSignature -ErrorAction Stop")
+if err != nil {
+printDefenderSummary("ACTUALIZACIÓN CON AVISOS", elapsed, false, "Revisa conexión o servicio")
+} else {
+ver, _ := core.RunPowerShellCmd("(Get-MpComputerStatus).AntivirusSignatureVersion")
+printDefenderSummary("FIRMAS ACTUALIZADAS", elapsed, true, "Versión: "+strings.TrimSpace(ver))
+}
+core.PauseEnter("")
+case "3":
+fmt.Println()
+_, elapsed, err := runDefenderPSWithBar("Ejecutando escaneo rápido", "Start-MpScan -ScanType QuickScan -ErrorAction Stop")
+printDefenderSummary("ESCANEO RÁPIDO FINALIZADO", elapsed, err == nil, "Revisa [7] si hubo detecciones")
+core.PauseEnter("")
+case "4":
+fmt.Println()
+_, elapsed, err := runDefenderPSWithBar("Ejecutando escaneo completo", "Start-MpScan -ScanType FullScan -ErrorAction Stop")
+printDefenderSummary("ESCANEO COMPLETO FINALIZADO", elapsed, err == nil, "Revisa [7] si hubo detecciones")
+core.PauseEnter("")
+case "5":
+fmt.Print("\n  Ingresa la ruta de carpeta o USB a escanear (ej. E:\\): ")
+var scanPath string
+fmt.Scanln(&scanPath)
+scanPath = strings.Trim(strings.TrimSpace(scanPath), `"`)
+if scanPath == "" {
+fmt.Println("  \033[33m[!] Operación cancelada.\033[0m")
+continue
+}
+if _, err := os.Stat(scanPath); err != nil {
+fmt.Printf("  \033[31m[!] La ruta no existe o no es accesible: %s\033[0m\n", scanPath)
+core.PauseEnter("")
+continue
+}
+fmt.Println()
+psCmd := "Start-MpScan -ScanType CustomScan -ScanPath '" + strings.ReplaceAll(scanPath, "'", "''") + "' -ErrorAction Stop"
+_, elapsed, err := runDefenderPSWithBar("Escaneando ruta...", psCmd)
+printDefenderSummary("ESCANEO PERSONALIZADO LISTO", elapsed, err == nil, scanPath)
+core.PauseEnter("")
 case "6":
+if core.ReadMenuOption("\n  ⚠ Esto reiniciará el PC para ejecutar Defender Offline. ¿Continuar? (S/N):", []string{"S", "N"}, "N") == "S" {
+fmt.Println("  \033[36m[*] Programando Microsoft Defender Offline...\033[0m")
+_, err := core.RunPowerShellCmd("Start-MpWDOScan")
+if err != nil {
+fmt.Printf("  \033[31m[!] Error al iniciar escaneo offline: %v\033[0m\n", err)
+core.PauseEnter("")
+}
+}
+case "7":
+fmt.Println("\n  \033[36m[*] Consultando historial de amenazas y cuarentena...\033[0m")
+out, _ := core.RunPowerShellCmd("$th = Get-MpThreatDetection; if (-not $th) { 'No se registran amenazas ni elementos en cuarentena.' } else { $th | Select-Object -First 15 InitialDetectionTime, ThreatID, ActionSuccess, Resources | Format-Table -AutoSize }")
+fmt.Println(out)
+core.PauseEnter("")
+case "8":
+manageDefenderExclusions()
+case "9":
+fmt.Println()
+psRepair := `
+$services = 'WinDefend','SecurityHealthService','WdNisSvc'
+foreach ($svc in $services) {
+    $s = Get-Service -Name $svc -ErrorAction SilentlyContinue
+    if ($s) {
+        if ($s.StartType -eq 'Disabled') { Set-Service -Name $svc -StartupType Automatic -ErrorAction SilentlyContinue }
+        if ($s.Status -ne 'Running') { Start-Service -Name $svc -ErrorAction SilentlyContinue }
+    }
+}
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name 'DisableAntiSpyware' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -Name 'DisableAntiVirus' -ErrorAction SilentlyContinue
+`
+_, elapsed, err := runDefenderPSWithBar("Reparando servicios...", psRepair)
+printDefenderSummary("REPARACIÓN DE DEFENDER LISTA", elapsed, err == nil, "Servicios y políticas revisados")
+core.PauseEnter("")
+case "A":
 _, _ = core.RunPowerShellCmd("Start-Process 'windowsdefender:'")
-core.PauseEnter("ENTER para volver")
 }
 }
 }
