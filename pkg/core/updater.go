@@ -109,7 +109,7 @@ func VerifyFileSHA256(filePath, expectedHash string) (bool, error) {
 }
 
 // CurrentVersion define la versión actual compilada de TechFlow Suite Pro
-const CurrentVersion = "v7.8.1"
+const CurrentVersion = "v8.0.0"
 
 type githubRelease struct {
 	TagName string `json:"tag_name"`
@@ -161,6 +161,8 @@ func CheckForUpdates() {
 		}
 	}
 }
+
+
 
 
 

@@ -1,4 +1,10 @@
 ﻿# Historial de Cambios - TechFlow Suite Pro
+## [v8.0.0] - 2026-12-22
+
+Mejora en MassGrave, y update a drivers mediante winget windows.
+
+---
+
 
 ## [v7.8.1] - 2026-12-22
 

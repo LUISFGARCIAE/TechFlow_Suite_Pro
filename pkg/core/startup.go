@@ -38,3 +38,4 @@ return IsAdmin()
 func CheckStartup() bool {
 return RunStartupSequence()
 }
+
