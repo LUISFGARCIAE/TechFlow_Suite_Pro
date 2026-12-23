@@ -1,6 +1,9 @@
 package hardware
 
 import (
+	"time"
+	"strings"
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -94,7 +97,7 @@ func InvokeDriverManagement() {
 			fmt.Println("\n  \033[36m[*] Escaneando cambios de hardware y buscando actualizaciones en Windows Update...\033[0m")
 			_, _ = core.RunPowerShellCmd("pnputil /scan-devices")
 			actualizarDriversDobleVia()
-			fmt.Println("  \033[32m[✔] Escaneo PnP completado. Se abrió Windows Update para instalar controladores disponibles.\033[0m")
+			fmt.Println("  \033[32m[✔] Gestión de controladores finalizada.\033[0m")
 			core.PauseEnter("")
 		}
 	}
@@ -102,92 +105,185 @@ func InvokeDriverManagement() {
 
 
 func actualizarDriversDobleVia() {
-fmt.Println("\n  \033[36m[*] Iniciando actualización de controladores (Doble Vía)...\033[0m")
+fmt.Println("\n  \033[36m╔════════════════════════════════════════════════════════════╗\033[0m")
+fmt.Println("  \033[36m║\033[0m  💾 \033[1mACTUALIZACIÓN DE CONTROLADORES (DOBLE VÍA)\033[0m             \033[36m║\033[0m")
+fmt.Println("  \033[36m╚════════════════════════════════════════════════════════════╝\033[0m")
 
 psScript := `
 $ErrorActionPreference = 'Stop'
-Write-Host "[1/3] Reescaneando dispositivos de hardware (pnputil)..." -ForegroundColor Cyan
+$found = 0; $installed = 0; $warn = 0; $errCount = 0; $reboot = $false; $motor = 'COM'
+$details = @()
+
 pnputil /scan-devices | Out-Null
 
-Write-Host "[2/3] Buscando controladores faltantes o actualizables via Windows Update COM..." -ForegroundColor Cyan
 try {
     $session = New-Object -ComObject Microsoft.Update.Session
     $searcher = $session.CreateUpdateSearcher()
     $result = $searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
+    $found = $result.Updates.Count
 
-    if ($result.Updates.Count -eq 0) {
-        Write-Host "[OK] No hay controladores pendientes en Windows Update COM." -ForegroundColor Green
-        exit 0
-    }
-
-    Write-Host ("[*] Se encontraron {0} controlador(es):" -f $result.Updates.Count) -ForegroundColor Yellow
-    $toDownload = New-Object -ComObject Microsoft.Update.UpdateColl
-    foreach ($u in $result.Updates) {
-        Write-Host ("   - {0}" -f $u.Title) -ForegroundColor White
-        if (-not $u.EulaAccepted) { $u.AcceptEula() }
-        [void]$toDownload.Add($u)
-    }
-
-    Write-Host "[3/3] Descargando controladores..." -ForegroundColor Cyan
-    $downloader = $session.CreateUpdateDownloader()
-    $downloader.Updates = $toDownload
-    $dlResult = $downloader.Download()
-    Write-Host ("   Resultado descarga: Code {0}" -f $dlResult.ResultCode) -ForegroundColor Gray
-
-    $toInstall = New-Object -ComObject Microsoft.Update.UpdateColl
-    foreach ($u in $toDownload) {
-        if ($u.IsDownloaded) { [void]$toInstall.Add($u) }
-    }
-
-    if ($toInstall.Count -eq 0) {
-        Write-Host "[!] Ningun controlador pudo descargarse. Revisa tu conexion a internet." -ForegroundColor Yellow
-        exit 1
-    }
-
-    Write-Host ("[*] Instalando {0} controlador(es)..." -f $toInstall.Count) -ForegroundColor Cyan
-    $installer = $session.CreateUpdateInstaller()
-    $installer.Updates = $toInstall
-    $instResult = $installer.Install()
-
-    for ($i = 0; $i -lt $toInstall.Count; $i++) {
-        $uRes = $instResult.GetUpdateResult($i)
-        $status = switch ($uRes.ResultCode) {
-            2 { "INSTALADO" }
-            3 { "INSTALADO CON ADVERTENCIAS" }
-            4 { "ERROR" }
-            default { "CODIGO $($uRes.ResultCode)" }
+    if ($found -gt 0) {
+        $toDownload = New-Object -ComObject Microsoft.Update.UpdateColl
+        foreach ($u in $result.Updates) {
+            if (-not $u.EulaAccepted) { $u.AcceptEula() }
+            [void]$toDownload.Add($u)
         }
-        $color = if ($uRes.ResultCode -eq 2) { "Green" } else { "Yellow" }
-        Write-Host ("   [{0}] {1}" -f $status, $toInstall.Item($i).Title) -ForegroundColor $color
-    }
 
-    if ($instResult.RebootRequired) {
-        Write-Host "[!] Se requiere reiniciar el equipo para completar la instalacion." -ForegroundColor Yellow
-    } else {
-        Write-Host "[OK] Proceso de drivers finalizado sin necesidad de reinicio." -ForegroundColor Green
+        $downloader = $session.CreateUpdateDownloader()
+        $downloader.Updates = $toDownload
+        [void]$downloader.Download()
+
+        $toInstall = New-Object -ComObject Microsoft.Update.UpdateColl
+        foreach ($u in $toDownload) {
+            if ($u.IsDownloaded) { [void]$toInstall.Add($u) }
+        }
+
+        if ($toInstall.Count -gt 0) {
+            $installer = $session.CreateUpdateInstaller()
+            $installer.Updates = $toInstall
+            $instResult = $installer.Install()
+            $reboot = [bool]$instResult.RebootRequired
+
+            for ($i = 0; $i -lt $toInstall.Count; $i++) {
+                $uRes = $instResult.GetUpdateResult($i)
+                $title = $toInstall.Item($i).Title
+                if ($uRes.ResultCode -eq 2) { $installed++; $details += "OK|$title" }
+                elseif ($uRes.ResultCode -eq 3) { $warn++; $details += "WARN|$title" }
+                else { $errCount++; $details += "ERR|$title" }
+            }
+        } else {
+            $errCount = $found
+            foreach ($u in $toDownload) { $details += "ERR|No se pudo descargar: $($u.Title)" }
+        }
     }
-    exit 0
 }
 catch {
-    Write-Host ("[!] Fallo la Via 1 (COM): {0}" -f $_.Exception.Message) -ForegroundColor Yellow
-    Write-Host "[*] Intentando Via 2 (PSWindowsUpdate)..." -ForegroundColor Cyan
+    $motor = 'PSWU'
     if (Get-Module -ListAvailable -Name PSWindowsUpdate) {
         Import-Module PSWindowsUpdate
-        Get-WindowsUpdate -Category "Drivers" -Install -AcceptAll -IgnoreReboot
-        exit 0
+        $wu = Get-WindowsUpdate -Category "Drivers" -Install -AcceptAll -IgnoreReboot
+        $found = @($wu).Count
+        foreach ($item in $wu) {
+            $installed++
+            $details += "OK|$($item.Title)"
+        }
     } else {
-        Write-Host "[!] PSWindowsUpdate no esta instalado. Ejecuta en PowerShell Admin: Install-Module PSWindowsUpdate -Force" -ForegroundColor Red
-        exit 1
+        $details += "FAIL|$($_.Exception.Message)"
+        $errCount = 1
     }
 }
+
+Write-Output "META|$motor|$found|$installed|$warn|$errCount|$reboot"
+foreach ($d in $details) { Write-Output "ITEM|$d" }
 `
 
+startTime := time.Now()
 cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript)
-cmd.Stdout = os.Stdout
-cmd.Stderr = os.Stderr
-cmd.Stdin = os.Stdin
+var outBuf bytes.Buffer
+cmd.Stdout = &outBuf
+cmd.Stderr = &outBuf
 
-if err := cmd.Run(); err != nil {
-fmt.Printf("\n  \033[31m[!] El proceso terminó con error: %v\033[0m\n", err)
+done := make(chan error, 1)
+go func() {
+done <- cmd.Run()
+}()
+
+frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+pct := 5
+tick := 0
+ticker := time.NewTicker(160 * time.Millisecond)
+defer ticker.Stop()
+
+loop:
+for {
+select {
+case <-done:
+break loop
+case <-ticker.C:
+if pct < 92 {
+if pct < 45 {
+pct += 3
+} else if pct < 75 {
+pct += 2
+} else {
+pct++
 }
+}
+stage := "Escaneando hardware PnP"
+if pct >= 25 && pct < 60 {
+stage = "Buscando controladores"
+} else if pct >= 60 {
+stage = "Descargando / Instalando"
+}
+filled := pct / 5
+if filled > 20 {
+filled = 20
+}
+bar := strings.Repeat("█", filled) + strings.Repeat("░", 20-filled)
+fmt.Printf("\r  \033[36m%s\033[0m [\033[33mDriver\033[0m] %-26s [\033[32m%s\033[0m] %3d%%",
+frames[tick%len(frames)], stage, bar, pct)
+tick++
+}
+}
+
+elapsed := time.Since(startTime).Round(time.Second)
+fullBar := strings.Repeat("█", 20)
+fmt.Printf("\r  \033[32m✔\033[0m [\033[33mDriver\033[0m] %-26s [\033[32m%s\033[0m] 100%%\r\033[K\n", "Proceso finalizado", fullBar)
+
+motor, found, installed, warn, errCount, reboot := "COM", "0", "0", "0", "0", "False"
+var items []string
+
+for _, line := range strings.Split(outBuf.String(), "\n") {
+line = strings.TrimSpace(strings.ReplaceAll(line, "\r", ""))
+if strings.HasPrefix(line, "META|") {
+parts := strings.Split(line, "|")
+if len(parts) >= 7 {
+motor, found, installed, warn, errCount, reboot = parts[1], parts[2], parts[3], parts[4], parts[5], parts[6]
+}
+} else if strings.HasPrefix(line, "ITEM|") {
+items = append(items, strings.TrimPrefix(line, "ITEM|"))
+}
+}
+
+if len(items) > 0 {
+for _, it := range items {
+parts := strings.SplitN(it, "|", 2)
+status, title := parts[0], ""
+if len(parts) == 2 {
+title = parts[1]
+}
+switch status {
+case "OK":
+fmt.Printf("  \033[32m✔\033[0m [INSTALADO]   %s\n", title)
+case "WARN":
+fmt.Printf("  \033[33m!\033[0m [ADVERTENCIA] %s\n", title)
+default:
+fmt.Printf("  \033[31m✖\033[0m [ERROR]       %s\n", title)
+}
+}
+fmt.Println()
+}
+
+borderColor := "32"
+estadoTexto := "TODO AL DÍA / COMPLETADO"
+if errCount != "0" {
+borderColor = "33"
+estadoTexto = "FINALIZADO CON AVISOS"
+} else if found != "0" && installed != "0" {
+estadoTexto = "CONTROLADORES ACTUALIZADOS"
+}
+
+reinicioTxt := "No requerido"
+if strings.EqualFold(reboot, "True") {
+reinicioTxt = "SI (recomendado reiniciar)"
+}
+
+fmt.Printf("  \033[%sm╔════════════════════════════════════════════════════════════╗\033[0m\n", borderColor)
+fmt.Printf("  \033[%sm║\033[0m  📊 \033[1m%-52s\033[0m \033[%sm║\033[0m\n", borderColor, estadoTexto, borderColor)
+fmt.Printf("  \033[%sm╠════════════════════════════════════════════════════════════╣\033[0m\n", borderColor)
+fmt.Printf("  \033[%sm║\033[0m  🔧 Motor usado : \033[36m%-8s\033[0m  ⏱  Tiempo   : \033[36m%-10s\033[0m     \033[%sm║\033[0m\n", borderColor, motor, elapsed.String(), borderColor)
+fmt.Printf("  \033[%sm║\033[0m  🔍 Encontrados : \033[1m%-8s\033[0m  ✅ Instalados: \033[32m%-10s\033[0m   \033[%sm║\033[0m\n", borderColor, found, installed, borderColor)
+fmt.Printf("  \033[%sm║\033[0m  ⚠  Avisos      : \033[33m%-8s\033[0m  ❌ Errores  : \033[31m%-10s\033[0m     \033[%sm║\033[0m\n", borderColor, warn, errCount, borderColor)
+fmt.Printf("  \033[%sm║\033[0m  🔄 Reinicio    : %-39s \033[%sm║\033[0m\n", borderColor, reinicioTxt, borderColor)
+fmt.Printf("  \033[%sm╚════════════════════════════════════════════════════════════╝\033[0m\n", borderColor)
 }

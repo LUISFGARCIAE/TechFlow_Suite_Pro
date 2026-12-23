@@ -1,4 +1,4 @@
-﻿package core
+package core
 
 import (
 "bufio"
@@ -11,7 +11,14 @@ func ReadMenuOption(prompt string, validKeys []string, defaultVal string) string
 reader := bufio.NewReader(os.Stdin)
 fmt.Print(prompt + " ")
 line, _ := reader.ReadString('\n')
-opt := strings.ToUpper(strings.TrimSpace(line))
+trimmed := strings.TrimSpace(line)
+if trimmed == "" {
+return defaultVal
+}
+if len(validKeys) == 0 {
+return trimmed
+}
+opt := strings.ToUpper(trimmed)
 if opt == "" {
 return defaultVal
 }
