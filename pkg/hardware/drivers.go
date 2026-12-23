@@ -93,9 +93,101 @@ func InvokeDriverManagement() {
 		case "6":
 			fmt.Println("\n  \033[36m[*] Escaneando cambios de hardware y buscando actualizaciones en Windows Update...\033[0m")
 			_, _ = core.RunPowerShellCmd("pnputil /scan-devices")
-			_, _ = core.RunPowerShellCmd("Start-Process 'ms-settings:windowsupdate-action'")
+			actualizarDriversDobleVia()
 			fmt.Println("  \033[32m[✔] Escaneo PnP completado. Se abrió Windows Update para instalar controladores disponibles.\033[0m")
 			core.PauseEnter("")
 		}
 	}
+}
+
+
+func actualizarDriversDobleVia() {
+fmt.Println("\n  \033[36m[*] Iniciando actualización de controladores (Doble Vía)...\033[0m")
+
+psScript := `
+$ErrorActionPreference = 'Stop'
+Write-Host "[1/3] Reescaneando dispositivos de hardware (pnputil)..." -ForegroundColor Cyan
+pnputil /scan-devices | Out-Null
+
+Write-Host "[2/3] Buscando controladores faltantes o actualizables via Windows Update COM..." -ForegroundColor Cyan
+try {
+    $session = New-Object -ComObject Microsoft.Update.Session
+    $searcher = $session.CreateUpdateSearcher()
+    $result = $searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
+
+    if ($result.Updates.Count -eq 0) {
+        Write-Host "[OK] No hay controladores pendientes en Windows Update COM." -ForegroundColor Green
+        exit 0
+    }
+
+    Write-Host ("[*] Se encontraron {0} controlador(es):" -f $result.Updates.Count) -ForegroundColor Yellow
+    $toDownload = New-Object -ComObject Microsoft.Update.UpdateColl
+    foreach ($u in $result.Updates) {
+        Write-Host ("   - {0}" -f $u.Title) -ForegroundColor White
+        if (-not $u.EulaAccepted) { $u.AcceptEula() }
+        [void]$toDownload.Add($u)
+    }
+
+    Write-Host "[3/3] Descargando controladores..." -ForegroundColor Cyan
+    $downloader = $session.CreateUpdateDownloader()
+    $downloader.Updates = $toDownload
+    $dlResult = $downloader.Download()
+    Write-Host ("   Resultado descarga: Code {0}" -f $dlResult.ResultCode) -ForegroundColor Gray
+
+    $toInstall = New-Object -ComObject Microsoft.Update.UpdateColl
+    foreach ($u in $toDownload) {
+        if ($u.IsDownloaded) { [void]$toInstall.Add($u) }
+    }
+
+    if ($toInstall.Count -eq 0) {
+        Write-Host "[!] Ningun controlador pudo descargarse. Revisa tu conexion a internet." -ForegroundColor Yellow
+        exit 1
+    }
+
+    Write-Host ("[*] Instalando {0} controlador(es)..." -f $toInstall.Count) -ForegroundColor Cyan
+    $installer = $session.CreateUpdateInstaller()
+    $installer.Updates = $toInstall
+    $instResult = $installer.Install()
+
+    for ($i = 0; $i -lt $toInstall.Count; $i++) {
+        $uRes = $instResult.GetUpdateResult($i)
+        $status = switch ($uRes.ResultCode) {
+            2 { "INSTALADO" }
+            3 { "INSTALADO CON ADVERTENCIAS" }
+            4 { "ERROR" }
+            default { "CODIGO $($uRes.ResultCode)" }
+        }
+        $color = if ($uRes.ResultCode -eq 2) { "Green" } else { "Yellow" }
+        Write-Host ("   [{0}] {1}" -f $status, $toInstall.Item($i).Title) -ForegroundColor $color
+    }
+
+    if ($instResult.RebootRequired) {
+        Write-Host "[!] Se requiere reiniciar el equipo para completar la instalacion." -ForegroundColor Yellow
+    } else {
+        Write-Host "[OK] Proceso de drivers finalizado sin necesidad de reinicio." -ForegroundColor Green
+    }
+    exit 0
+}
+catch {
+    Write-Host ("[!] Fallo la Via 1 (COM): {0}" -f $_.Exception.Message) -ForegroundColor Yellow
+    Write-Host "[*] Intentando Via 2 (PSWindowsUpdate)..." -ForegroundColor Cyan
+    if (Get-Module -ListAvailable -Name PSWindowsUpdate) {
+        Import-Module PSWindowsUpdate
+        Get-WindowsUpdate -Category "Drivers" -Install -AcceptAll -IgnoreReboot
+        exit 0
+    } else {
+        Write-Host "[!] PSWindowsUpdate no esta instalado. Ejecuta en PowerShell Admin: Install-Module PSWindowsUpdate -Force" -ForegroundColor Red
+        exit 1
+    }
+}
+`
+
+cmd := exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript)
+cmd.Stdout = os.Stdout
+cmd.Stderr = os.Stderr
+cmd.Stdin = os.Stdin
+
+if err := cmd.Run(); err != nil {
+fmt.Printf("\n  \033[31m[!] El proceso terminó con error: %v\033[0m\n", err)
+}
 }
