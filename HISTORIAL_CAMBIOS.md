@@ -1,6 +1,6 @@
 ﻿# Historial de Cambios - TechFlow Suite Pro
 
-## [v7.8.1] - 2026-12-15
+## [v7.8.1] - 2026-12-22
 
 ## TechFlow Suite Pro v7.8.1 (Go Edition)
 
